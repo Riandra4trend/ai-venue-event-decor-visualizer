@@ -1,0 +1,45 @@
+[project]
+name = "decor-visualizer-backend"
+version = "0.1.0"
+description = "AI venue & event decor visualizer – FastAPI backend, job worker and computer-vision pipeline"
+readme = "../README.md"
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# "." makes `import app` work for plain `pytest`; "tests" makes `import synth` work from any test module.
+pythonpath = [".", "tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: long-running tests (deselect with -m 'not slow')",
+    "gpu: needs a reachable GPU_SERVER_URL",
+    "gemini: needs a real GEMINI_API_KEY",
+]
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    # Third-party noise that we cannot fix here (warnings raised by our own modules stay visible).
+    "ignore::DeprecationWarning:google.*",
+    "ignore::DeprecationWarning:onnxruntime.*",
+    "ignore::DeprecationWarning:diffusers.*",
+    "ignore::DeprecationWarning:huggingface_hub.*",
+    "ignore::DeprecationWarning:skimage.*",
+    "ignore::DeprecationWarning:trimesh.*",
+    "ignore::DeprecationWarning:reportlab.*",
+    "ignore::DeprecationWarning:pkg_resources.*",
+    "ignore::DeprecationWarning:websockets.*",
+    "ignore::PendingDeprecationWarning",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["B008"]  # FastAPI dependency defaults
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/scripts/*"]

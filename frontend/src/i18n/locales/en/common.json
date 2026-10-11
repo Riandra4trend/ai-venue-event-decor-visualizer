@@ -1,0 +1,276 @@
+{
+  "appName": "Decor Visualizer",
+  "tagline": "AI previews for venue & event decor",
+  "actions": {
+    "save": "Save",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "remove": "Remove",
+    "edit": "Edit",
+    "create": "Create",
+    "add": "Add",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "continue": "Continue",
+    "confirm": "Confirm",
+    "retry": "Try again",
+    "reload": "Reload page",
+    "upload": "Upload",
+    "download": "Download",
+    "browse": "Browse files",
+    "takePhoto": "Take photo",
+    "search": "Search",
+    "clear": "Clear",
+    "reset": "Reset",
+    "apply": "Apply",
+    "done": "Done",
+    "copy": "Copy",
+    "copied": "Copied",
+    "share": "Share",
+    "logout": "Log out",
+    "login": "Log in",
+    "register": "Create account",
+    "goHome": "Go to home",
+    "goBack": "Go back",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "more": "More",
+    "select": "Select",
+    "undo": "Undo",
+    "redo": "Redo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Reset zoom",
+    "dismiss": "Dismiss",
+    "viewAll": "View all",
+    "refresh": "Refresh",
+    "collapse": "Collapse",
+    "expand": "Expand"
+  },
+  "states": {
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "uploading": "Uploading…",
+    "processing": "Processing…",
+    "empty": "Nothing here yet",
+    "noResults": "No results found",
+    "required": "Required",
+    "optional": "Optional",
+    "unknown": "Unknown",
+    "none": "None",
+    "yes": "Yes",
+    "no": "No",
+    "all": "All"
+  },
+  "nav": {
+    "main": "Main navigation",
+    "home": "Home",
+    "mobileTitle": "Menu",
+    "breadcrumb": "Breadcrumb"
+  },
+  "shell": {
+    "skipToContent": "Skip to content",
+    "orgSwitcher": "Switch organization",
+    "organization": "Organization",
+    "userMenu": "Account menu",
+    "profile": "Profile",
+    "signedInAs": "Signed in as",
+    "role": "Role",
+    "switchedOrg": "Switched to {{name}}",
+    "sessionExpired": "Your session has expired. Please log in again.",
+    "orgAccessLost": "You no longer have access to that organization. Switched to {{name}}."
+  },
+  "language": {
+    "label": "Language",
+    "id": "Bahasa Indonesia",
+    "en": "English",
+    "short": {
+      "id": "ID",
+      "en": "EN"
+    }
+  },
+  "offline": {
+    "message": "You are offline. Changes cannot be saved until the connection returns.",
+    "back": "You are back online."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Cannot reach the server. Check your internet connection and try again.",
+    "timeout": "The server took too long to respond. Please try again.",
+    "aborted": "The request was cancelled.",
+    "unauthorized": "Please log in to continue.",
+    "forbidden": "You do not have permission to do this.",
+    "notFound": "We could not find what you were looking for.",
+    "conflict": "This was changed by someone else. Reload to see the latest version.",
+    "validation": "Some fields need your attention.",
+    "rateLimited": "Too many requests. Please wait a moment and try again.",
+    "payloadTooLarge": "The file is too large.",
+    "unsupportedMedia": "This file type is not supported.",
+    "server": "The server ran into a problem. Please try again later.",
+    "unavailable": "The service is temporarily unavailable. Please try again shortly.",
+    "badResponse": "The server sent an unexpected response.",
+    "chunkLoad": "A new version of the app is available. Reload the page to continue.",
+    "requestId": "Request ID"
+  },
+  "pages": {
+    "notFound": {
+      "title": "Page not found",
+      "message": "The page you opened does not exist or may have been moved."
+    },
+    "forbidden": {
+      "title": "Access denied",
+      "message": "Your role does not have access to this page. Ask an owner of your organization if you need it."
+    },
+    "error": {
+      "title": "This page could not be displayed",
+      "message": "An unexpected error occurred. You can try again, or go back to the home page.",
+      "details": "Technical details"
+    },
+    "welcome": {
+      "title": "Welcome, {{name}}",
+      "subtitle": "You are working in {{org}}.",
+      "intro": "Choose where you want to start.",
+      "empty": "No sections are available for your role yet."
+    },
+    "noOrg": {
+      "title": "No organization yet",
+      "message": "Your account is not a member of any organization. Ask an owner to invite you, then log in again."
+    },
+    "loadingApp": "Preparing your workspace…"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "minLength": "Use at least {{count}} characters.",
+    "maxLength": "Use at most {{count}} characters.",
+    "passwordMismatch": "Passwords do not match.",
+    "number": "Enter a valid number.",
+    "min": "The value must be at least {{min}}.",
+    "max": "The value must be at most {{max}}.",
+    "hex": "Enter a hex color such as #9F1239.",
+    "url": "Enter a valid link."
+  },
+  "confirm": {
+    "title": "Are you sure?",
+    "deleteTitle": "Delete this item?",
+    "deleteMessage": "This cannot be undone.",
+    "typeToConfirm": "Type “{{text}}” to confirm"
+  },
+  "toast": {
+    "region": "Notifications",
+    "close": "Close notification",
+    "saved": "Saved",
+    "deleted": "Deleted",
+    "copied": "Copied to clipboard"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "summary": "Showing {{from}}–{{to}} of {{total}}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}}",
+    "pageOf": "Page {{page}} of {{pages}}"
+  },
+  "table": {
+    "empty": "No data to show",
+    "loading": "Loading data…",
+    "sortAsc": "Sorted ascending",
+    "sortDesc": "Sorted descending",
+    "sortBy": "Sort by {{column}}"
+  },
+  "fileDrop": {
+    "title": "Drag & drop files here",
+    "titleSingle": "Drag & drop a file here",
+    "or": "or",
+    "browse": "Browse files",
+    "camera": "Take photo",
+    "hintTypes": "Allowed: {{types}}",
+    "hintSize": "Max {{size}} per file",
+    "hintCount": "Up to {{count}} files",
+    "dropNow": "Drop to add",
+    "selected_one": "{{count}} file selected",
+    "selected_other": "{{count}} files selected",
+    "errors": {
+      "type": "{{name}}: this file type is not supported.",
+      "size": "{{name}} is larger than {{max}}.",
+      "count": "You can add at most {{max}} files; extra files were skipped.",
+      "empty": "{{name}} is empty.",
+      "disabled": "Adding files is not possible right now."
+    }
+  },
+  "media": {
+    "badge": {
+      "ai": "AI preview",
+      "inspiration": "Inspiration — not from catalog",
+      "ar": "AR preview"
+    },
+    "before": "Before",
+    "after": "After",
+    "slider": "Before and after comparison",
+    "sliderValue": "{{value}}% showing after",
+    "imageFailed": "Image could not be loaded",
+    "loadingImage": "Loading image…",
+    "zoomControls": "Zoom controls",
+    "zoomLevel": "Zoom {{value}}%",
+    "zoomHint": "Scroll or pinch to zoom, drag to pan",
+    "pin": "Pin {{number}}",
+    "pins": "Pinned comments",
+    "addPinHint": "Click on the image to place a pin. With the keyboard, move the marker with the arrow keys and press Enter.",
+    "placePin": "Place pin here",
+    "maskCanvas": "Mask editor",
+    "maskEmpty": "No area selected yet",
+    "zoomable": "zoomable image"
+  },
+  "color": {
+    "label": "Color",
+    "hex": "Hex code",
+    "picker": "Pick a color",
+    "invalid": "Enter a hex color such as #9F1239.",
+    "swatches": "Preset colors",
+    "swatch": "Use {{color}}"
+  },
+  "stepper": {
+    "label": "Progress",
+    "step": "Step {{current}} of {{total}}",
+    "completed": "Completed",
+    "current": "Current step",
+    "upcoming": "Not started"
+  },
+  "progress": {
+    "label": "Progress",
+    "percent": "{{value}}%"
+  },
+  "spinner": {
+    "label": "Loading"
+  },
+  "upload": {
+    "progress": "Uploading {{percent}}%",
+    "failed": "Upload failed",
+    "cancelled": "Upload cancelled"
+  },
+  "job": {
+    "progress": "{{percent}}% complete",
+    "failed": "The task failed.",
+    "cancelled": "The task was cancelled."
+  },
+  "password": {
+    "change": {
+      "title": "Set a new password",
+      "message": "Your password was set by an administrator. Choose a new password before continuing.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Update password",
+      "success": "Your password has been updated."
+    },
+    "hint": "At least 8 characters. A longer phrase is stronger."
+  },
+  "time": {
+    "justNow": "just now"
+  }
+}

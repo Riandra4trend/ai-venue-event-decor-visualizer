@@ -1,0 +1,275 @@
+{
+  "appName": "Decor Visualizer",
+  "tagline": "Pratinjau dekorasi venue & acara dengan AI",
+  "actions": {
+    "save": "Simpan",
+    "saveChanges": "Simpan perubahan",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "delete": "Hapus",
+    "remove": "Hapus",
+    "edit": "Ubah",
+    "create": "Buat",
+    "add": "Tambah",
+    "back": "Kembali",
+    "next": "Berikutnya",
+    "previous": "Sebelumnya",
+    "continue": "Lanjutkan",
+    "confirm": "Konfirmasi",
+    "retry": "Coba lagi",
+    "reload": "Muat ulang halaman",
+    "upload": "Unggah",
+    "download": "Unduh",
+    "browse": "Pilih file",
+    "takePhoto": "Ambil foto",
+    "search": "Cari",
+    "clear": "Bersihkan",
+    "reset": "Atur ulang",
+    "apply": "Terapkan",
+    "done": "Selesai",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "share": "Bagikan",
+    "logout": "Keluar",
+    "login": "Masuk",
+    "register": "Buat akun",
+    "goHome": "Ke beranda",
+    "goBack": "Kembali",
+    "showPassword": "Tampilkan kata sandi",
+    "hidePassword": "Sembunyikan kata sandi",
+    "openMenu": "Buka menu",
+    "closeMenu": "Tutup menu",
+    "more": "Lainnya",
+    "select": "Pilih",
+    "undo": "Urungkan",
+    "redo": "Ulangi",
+    "zoomIn": "Perbesar",
+    "zoomOut": "Perkecil",
+    "resetZoom": "Ukuran semula",
+    "dismiss": "Tutup",
+    "viewAll": "Lihat semua",
+    "refresh": "Muat ulang",
+    "collapse": "Ciutkan",
+    "expand": "Bentangkan"
+  },
+  "states": {
+    "loading": "Memuat…",
+    "saving": "Menyimpan…",
+    "uploading": "Mengunggah…",
+    "processing": "Memproses…",
+    "empty": "Belum ada data",
+    "noResults": "Tidak ada hasil",
+    "required": "Wajib",
+    "optional": "Opsional",
+    "unknown": "Tidak diketahui",
+    "none": "Tidak ada",
+    "yes": "Ya",
+    "no": "Tidak",
+    "all": "Semua"
+  },
+  "nav": {
+    "main": "Navigasi utama",
+    "home": "Beranda",
+    "mobileTitle": "Menu",
+    "breadcrumb": "Jejak navigasi"
+  },
+  "shell": {
+    "skipToContent": "Langsung ke konten",
+    "orgSwitcher": "Ganti organisasi",
+    "organization": "Organisasi",
+    "userMenu": "Menu akun",
+    "profile": "Profil",
+    "signedInAs": "Masuk sebagai",
+    "role": "Peran",
+    "switchedOrg": "Beralih ke {{name}}",
+    "sessionExpired": "Sesi Anda telah berakhir. Silakan masuk kembali.",
+    "orgAccessLost": "Anda tidak lagi memiliki akses ke organisasi tersebut. Sekarang beralih ke {{name}}."
+  },
+  "language": {
+    "label": "Bahasa",
+    "id": "Bahasa Indonesia",
+    "en": "English",
+    "short": {
+      "id": "ID",
+      "en": "EN"
+    }
+  },
+  "offline": {
+    "message": "Anda sedang offline. Perubahan belum bisa disimpan sampai koneksi kembali.",
+    "back": "Koneksi Anda sudah kembali."
+  },
+  "errors": {
+    "generic": "Terjadi kesalahan. Silakan coba lagi.",
+    "network": "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.",
+    "timeout": "Server terlalu lama merespons. Silakan coba lagi.",
+    "aborted": "Permintaan dibatalkan.",
+    "unauthorized": "Silakan masuk untuk melanjutkan.",
+    "forbidden": "Anda tidak memiliki izin untuk melakukan ini.",
+    "notFound": "Data yang Anda cari tidak ditemukan.",
+    "conflict": "Data ini sudah diubah oleh orang lain. Muat ulang untuk melihat versi terbaru.",
+    "validation": "Beberapa isian perlu diperbaiki.",
+    "rateLimited": "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.",
+    "payloadTooLarge": "Ukuran file terlalu besar.",
+    "unsupportedMedia": "Jenis file ini tidak didukung.",
+    "server": "Server mengalami masalah. Silakan coba beberapa saat lagi.",
+    "unavailable": "Layanan sedang tidak tersedia. Silakan coba lagi sebentar lagi.",
+    "badResponse": "Server mengirim respons yang tidak terduga.",
+    "chunkLoad": "Versi baru aplikasi tersedia. Muat ulang halaman untuk melanjutkan.",
+    "requestId": "ID permintaan"
+  },
+  "pages": {
+    "notFound": {
+      "title": "Halaman tidak ditemukan",
+      "message": "Halaman yang Anda buka tidak ada atau sudah dipindahkan."
+    },
+    "forbidden": {
+      "title": "Akses ditolak",
+      "message": "Peran Anda tidak memiliki akses ke halaman ini. Hubungi pemilik organisasi Anda jika memerlukannya."
+    },
+    "error": {
+      "title": "Halaman ini tidak dapat ditampilkan",
+      "message": "Terjadi kesalahan tak terduga. Coba lagi, atau kembali ke beranda.",
+      "details": "Detail teknis"
+    },
+    "welcome": {
+      "title": "Selamat datang, {{name}}",
+      "subtitle": "Anda bekerja di {{org}}.",
+      "intro": "Pilih bagian untuk memulai.",
+      "empty": "Belum ada bagian yang tersedia untuk peran Anda."
+    },
+    "noOrg": {
+      "title": "Belum ada organisasi",
+      "message": "Akun Anda belum menjadi anggota organisasi mana pun. Minta pemilik organisasi untuk mengundang Anda, lalu masuk kembali."
+    },
+    "loadingApp": "Menyiapkan ruang kerja Anda…"
+  },
+  "validation": {
+    "required": "Isian ini wajib diisi.",
+    "email": "Masukkan alamat email yang valid.",
+    "minLength": "Gunakan minimal {{count}} karakter.",
+    "maxLength": "Gunakan maksimal {{count}} karakter.",
+    "passwordMismatch": "Kata sandi tidak sama.",
+    "number": "Masukkan angka yang valid.",
+    "min": "Nilai minimal {{min}}.",
+    "max": "Nilai maksimal {{max}}.",
+    "hex": "Masukkan kode warna hex, misalnya #9F1239.",
+    "url": "Masukkan tautan yang valid."
+  },
+  "confirm": {
+    "title": "Anda yakin?",
+    "deleteTitle": "Hapus item ini?",
+    "deleteMessage": "Tindakan ini tidak dapat dibatalkan.",
+    "typeToConfirm": "Ketik “{{text}}” untuk mengonfirmasi"
+  },
+  "toast": {
+    "region": "Notifikasi",
+    "close": "Tutup notifikasi",
+    "saved": "Tersimpan",
+    "deleted": "Terhapus",
+    "copied": "Disalin ke clipboard"
+  },
+  "pagination": {
+    "label": "Navigasi halaman",
+    "summary": "Menampilkan {{from}}–{{to}} dari {{total}}",
+    "previous": "Halaman sebelumnya",
+    "next": "Halaman berikutnya",
+    "page": "Halaman {{page}}",
+    "pageOf": "Halaman {{page}} dari {{pages}}"
+  },
+  "table": {
+    "empty": "Tidak ada data untuk ditampilkan",
+    "loading": "Memuat data…",
+    "sortAsc": "Urut naik",
+    "sortDesc": "Urut turun",
+    "sortBy": "Urutkan berdasarkan {{column}}"
+  },
+  "fileDrop": {
+    "title": "Seret & lepas file di sini",
+    "titleSingle": "Seret & lepas file di sini",
+    "or": "atau",
+    "browse": "Pilih file",
+    "camera": "Ambil foto",
+    "hintTypes": "Format: {{types}}",
+    "hintSize": "Maks. {{size}} per file",
+    "hintCount": "Hingga {{count}} file",
+    "dropNow": "Lepaskan untuk menambahkan",
+    "selected_other": "{{count}} file dipilih",
+    "errors": {
+      "type": "{{name}}: jenis file ini tidak didukung.",
+      "size": "{{name}} lebih besar dari {{max}}.",
+      "count": "Maksimal {{max}} file; file selebihnya dilewati.",
+      "empty": "{{name}} kosong.",
+      "disabled": "File tidak dapat ditambahkan saat ini."
+    }
+  },
+  "media": {
+    "badge": {
+      "ai": "Pratinjau AI",
+      "inspiration": "Inspirasi — bukan dari katalog",
+      "ar": "Pratinjau AR"
+    },
+    "before": "Sebelum",
+    "after": "Sesudah",
+    "slider": "Perbandingan sebelum dan sesudah",
+    "sliderValue": "{{value}}% menampilkan sesudah",
+    "imageFailed": "Gambar tidak dapat dimuat",
+    "loadingImage": "Memuat gambar…",
+    "zoomControls": "Kontrol zoom",
+    "zoomLevel": "Zoom {{value}}%",
+    "zoomHint": "Gulir atau cubit untuk zoom, seret untuk menggeser",
+    "pin": "Penanda {{number}}",
+    "pins": "Komentar bertanda",
+    "addPinHint": "Klik pada gambar untuk menaruh penanda. Dengan keyboard, geser penunjuk dengan tombol panah lalu tekan Enter.",
+    "placePin": "Taruh penanda di sini",
+    "maskCanvas": "Editor masker area",
+    "maskEmpty": "Belum ada area yang dipilih",
+    "zoomable": "gambar yang dapat diperbesar"
+  },
+  "color": {
+    "label": "Warna",
+    "hex": "Kode hex",
+    "picker": "Pilih warna",
+    "invalid": "Masukkan kode warna hex, misalnya #9F1239.",
+    "swatches": "Warna pilihan",
+    "swatch": "Gunakan {{color}}"
+  },
+  "stepper": {
+    "label": "Progres",
+    "step": "Langkah {{current}} dari {{total}}",
+    "completed": "Selesai",
+    "current": "Langkah saat ini",
+    "upcoming": "Belum dimulai"
+  },
+  "progress": {
+    "label": "Progres",
+    "percent": "{{value}}%"
+  },
+  "spinner": {
+    "label": "Memuat"
+  },
+  "upload": {
+    "progress": "Mengunggah {{percent}}%",
+    "failed": "Unggahan gagal",
+    "cancelled": "Unggahan dibatalkan"
+  },
+  "job": {
+    "progress": "{{percent}}% selesai",
+    "failed": "Proses gagal.",
+    "cancelled": "Proses dibatalkan."
+  },
+  "password": {
+    "change": {
+      "title": "Buat kata sandi baru",
+      "message": "Kata sandi Anda dibuat oleh administrator. Buat kata sandi baru sebelum melanjutkan.",
+      "current": "Kata sandi saat ini",
+      "new": "Kata sandi baru",
+      "confirm": "Ulangi kata sandi baru",
+      "submit": "Perbarui kata sandi",
+      "success": "Kata sandi Anda sudah diperbarui."
+    },
+    "hint": "Minimal 8 karakter. Frasa yang lebih panjang lebih aman."
+  },
+  "time": {
+    "justNow": "baru saja"
+  }
+}

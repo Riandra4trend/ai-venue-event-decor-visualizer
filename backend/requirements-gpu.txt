@@ -1,0 +1,13 @@
+# Optional: heavy local models inside the API/worker process (needs a CUDA GPU; ~24 GB VRAM for the
+# 20B editor). Most deployments instead run gpu_server/ on a GPU host and set GPU_SERVER_URL.
+# Install torch for your CUDA version first, see https://pytorch.org/get-started/locally/ , e.g.
+#   python -m pip install torch --index-url https://download.pytorch.org/whl/cu128
+# then: python -m pip install -r requirements-gpu.txt
+-r requirements.txt
+
+torch>=2.9
+diffusers>=0.40
+transformers>=4.57
+accelerate>=1.11
+safetensors>=0.8.0
+huggingface_hub>=1.33.0
