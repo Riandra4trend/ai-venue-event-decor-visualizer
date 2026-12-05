@@ -1,6 +1,6 @@
 """Preview pipeline API models (B5, ARCHITECTURE §3 "B5 Previews").
 
-Images are exposed through signed URLs only — the unlabeled ``clean_key`` of a ``GeneratedImage`` is never
+Images are exposed through signed URLs only: the unlabeled ``clean_key`` of a ``GeneratedImage`` is never
 part of any response.
 """
 

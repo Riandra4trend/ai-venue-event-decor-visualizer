@@ -62,7 +62,7 @@ def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
 
 # Pillow's bundled default font has no glyphs for typographic punctuation; map them to ASCII.
 _PUNCT = str.maketrans({
-    "—": "-", "–": "-", "‒": "-", "−": "-", "‘": "'", "’": "'",
+    "\u2014": "-", "–": "-", "‒": "-", "−": "-", "‘": "'", "’": "'",
     "“": '"', "”": '"', "…": "...", " ": " ", "•": "-",
 })
 

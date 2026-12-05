@@ -6,8 +6,8 @@
  *   the store keeps working in memory for this tab (`isPersistent()` is then false).
  * - `refreshTokens()` is single-flight: concurrent 401s share one refresh request. Refresh tokens rotate on
  *   every use and the backend revokes every session of the user when a rotated token is presented again
- *   (ARCHITECTURE §2.6, `auth.refresh_reused`), so before refreshing we (1) re-read the shared store —
- *   another tab may already have rotated — and (2) serialize refreshes across tabs with the Web Locks API
+ *   (ARCHITECTURE §2.6, `auth.refresh_reused`), so before refreshing we (1) re-read the shared store
+ *   (another tab may already have rotated) and (2) serialize refreshes across tabs with the Web Locks API
  *   when available.
  * - When a session ends, the reason (`user` = explicit logout, `expired` = refresh failed / revoked) is
  *   shared with other tabs so they show the right message.
@@ -19,6 +19,7 @@
 import { API_BASE } from '@/api/config';
 import { badResponseError, errorFromResponse, networkError } from '@/api/errors';
 import { getLocale } from '@/i18n';
+import { LOG_EVENT, logger } from '@/lib/logger';
 import { readJSON, readString, STORAGE_KEYS, writeJSON, writeString } from '@/lib/storage';
 
 export interface TokenPair {
@@ -64,7 +65,7 @@ function emit(source: TokenChangeSource): void {
     try {
       fn(current, source);
     } catch (err) {
-      console.error('[auth] token listener failed', err);
+      logger.error(LOG_EVENT.AUTH_TOKEN_LISTENER_FAILED, { err, source });
     }
   }
 }
@@ -121,7 +122,7 @@ export function clearTokens(reason: SessionEndReason = 'expired'): void {
   setTokens(null, reason);
 }
 
-/** Subscribe to token changes (login, refresh, logout — in this tab or another). Returns unsubscribe. */
+/** Subscribe to token changes (login, refresh, logout, in this tab or another). Returns unsubscribe. */
 export function subscribeTokens(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -278,7 +279,7 @@ export function reportOrgAccessLost(orgId: string | null = currentOrgId): void {
     try {
       fn(orgId);
     } catch (err) {
-      console.error('[auth] org listener failed', err);
+      logger.error(LOG_EVENT.AUTH_ORG_LISTENER_FAILED, { err });
     }
   }
 }

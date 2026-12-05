@@ -34,7 +34,7 @@
   --color-border-strong: #d6d3d1;
   --color-overlay: rgb(28 25 23 / 0.52);
 
-  /* Accent — rose */
+  /* Accent: rose */
   --color-accent-50: #fff1f2;
   --color-accent-100: #ffe4e6;
   --color-accent-200: #fecdd3;
@@ -50,7 +50,7 @@
   --color-accent-hover: #881337;
   --color-accent-fg: #ffffff;
 
-  /* Gold — champagne */
+  /* Gold: champagne */
   --color-gold-50: #faf6ef;
   --color-gold-100: #f3eadb;
   --color-gold-200: #e7d5b7;
@@ -103,7 +103,7 @@
   --radius-xl: 1rem;
   --radius-2xl: 1.5rem;
 
-  /* Shadows — soft and warm */
+  /* Shadows: soft and warm */
   --shadow-xs: 0 1px 2px rgb(28 25 23 / 0.05);
   --shadow-sm: 0 1px 3px rgb(28 25 23 / 0.08), 0 1px 2px rgb(28 25 23 / 0.04);
   --shadow-md: 0 6px 16px -4px rgb(28 25 23 / 0.1), 0 2px 4px -2px rgb(28 25 23 / 0.06);

@@ -1,4 +1,4 @@
-# Decor Visualizer — Architecture & Contracts (source of truth)
+# Decor Visualizer: Architecture & Contracts (source of truth)
 
 This document is the binding contract for everyone (human or agent) building this repository.
 Requirement IDs (DV-FR-xx) refer to `docs/PRD.md`. When this document and your intuition disagree,
@@ -13,7 +13,7 @@ follow this document; when it is silent, follow the nearest existing code.
    Prefer the Bash tool (Git Bash, POSIX syntax): `cd "/c/Users/riand/Project/AI/AI Venue & Event Decor Visualizer"`.
 2. **Python**: 3.14, virtualenv at `backend/.venv`. Run Python as `backend/.venv/Scripts/python` (from repo root)
    or `.venv/Scripts/python` (from `backend/`). Tests: `cd backend && .venv/Scripts/python -m pytest tests/test_x.py -q`.
-   Installed: fastapi 0.142 (Starlette 1.7 — use `lifespan`, never `@app.on_event`), SQLAlchemy 2.1, pydantic 2.13,
+   Installed: fastapi 0.142 (Starlette 1.7: use `lifespan`, never `@app.on_event`), SQLAlchemy 2.1, pydantic 2.13,
    pydantic-settings, numpy 2.5, opencv-contrib-python-headless 5.0 (cv2: aruco, ximgproc, dnn_superres, FaceDetectorYN),
    scikit-image 0.26, scipy, pillow 12, pillow-heif, reportlab 5, qrcode, httpx, google-genai 2.x, websockets,
    trimesh, onnxruntime, c2pa-python, psycopg 3, diffusers 0.40 (no torch installed), pytest 9, PyJWT, argon2-cffi,
@@ -25,8 +25,8 @@ follow this document; when it is silent, follow the nearest existing code.
 4. **No package installs during parallel feature phases.** Foundation installs everything listed here. If you truly need a
    new dependency, implement without it (stdlib / existing libs) and report it in your final summary.
 5. **File ownership**: create/modify only files you own (see §11). Foundation-owned files are read-only for feature
-   work, except a *minimal, surgical* fix of a genuine bug — report every such edit in your summary.
-6. **Completeness**: P0 requirements must be fully implemented — no TODO stubs, no fake data, no "coming soon" for P0.
+   work, except a *minimal, surgical* fix of a genuine bug; report every such edit in your summary.
+6. **Completeness**: P0 requirements must be fully implemented: no TODO stubs, no fake data, no "coming soon" for P0.
    Assigned P1 items must work. P2 items are optional unless assigned. Every AI capability must have a deterministic
    CPU fallback so the whole app works with no GPU and no Gemini key.
 7. **Bilingual**: every user-facing string exists in English (`en`) and Indonesian (`id`). Default locale `id`.
@@ -40,14 +40,15 @@ follow this document; when it is silent, follow the nearest existing code.
 
 ```
 README.md
-docs/            PRD.md, ARCHITECTURE.md, openapi.json (generated), DEPLOYMENT.md, API.md
+docs/            PRD.md, ARCHITECTURE.md, FOUNDATION_NOTES.md, openapi.json (generated), DEPLOYMENT.md, operations/
 backend/
   pyproject.toml            # pytest config (testpaths=tests), tool config
   requirements.txt          # runtime deps (CPU)
   requirements-dev.txt      # pytest etc.
   requirements-gpu.txt      # torch, diffusers, transformers, accelerate (optional, for in-process GPU)
   .env.example
-  alembic.ini, alembic/     # migrations (integration phase)
+  Dockerfile, .dockerignore # one image for the API, the job worker and init-db (docs/DEPLOYMENT.md)
+  alembic.ini, alembic/     # migrations (planned, not present yet: docs/DEPLOYMENT.md, "Database")
   app/
     main.py                 # create_app(); app = create_app()
     core/                   # config, errors, security, deps, permissions, enums, i18n, ratelimit, audit, ids, timeutil, hooks, logging
@@ -62,7 +63,7 @@ backend/
     i18n/                   # python message modules (auto-registered)
     scripts/                # export_openapi.py, seed_demo.py, create_user.py
   tests/                    # conftest.py + synth.py (foundation), test_<feature>.py
-gpu_server/                 # optional FastAPI GPU inference service (diffusers, SAM3, TRELLIS.2, Real-ESRGAN, SigLIP2)
+gpu_server/                 # optional FastAPI GPU inference service (diffusers, SAM3, TRELLIS.2, Real-ESRGAN, SigLIP2), not in this repository yet
 frontend/
   package.json, vite.config.ts, tsconfig*.json, index.html, public/
   src/
@@ -74,16 +75,19 @@ frontend/
     lib/                    # color.ts, recolor/, format.ts, permissions.ts, jobs.ts, upload.ts, image.ts, device.ts
     i18n/                   # index.ts, locales/{en,id}/<namespace>.json
     features/<feature>/     # routes.tsx, pages/, components/, api.ts, hooks.ts
-deploy/                     # Dockerfiles, nginx.conf
-docker-compose.yml
-scripts/                    # dev.ps1, dev.sh
+  wrangler.jsonc, worker/   # Cloudflare Worker: serves dist/, forwards /api and /files (docs/DEPLOYMENT.md)
+docker-compose.yml          # production-like local stack: postgres, init-db, api, worker
+docker-compose.prod.yml     # DigitalOcean host: init-db, api, worker, cloudflared
+Makefile                    # every command, listed by `make help`
+package.json                # the version, the single source of truth
+AGENTS.md, CLAUDE.md        # rules for contributors and agents
 ```
 
 ---------------------------------------------------------------------------------------------------
 
 ## 2. Backend conventions
 
-### 2.1 Settings — `app/core/config.py`
+### 2.1 Settings: `app/core/config.py`
 `pydantic_settings.BaseSettings` (env file `backend/.env`, case-insensitive, no prefix). `get_settings()` is cached;
 `reset_settings()` clears the cache (tests). Fields (name: type = default):
 
@@ -103,6 +107,7 @@ scripts/                    # dev.ps1, dev.sh
 | PUBLIC_BASE_URL | `http://localhost:8100` | absolute backend URL (PDFs, QR) |
 | FRONTEND_BASE_URL | `http://localhost:5173` | share links, QR codes |
 | CORS_ORIGINS | `["http://localhost:5173","https://localhost:5173"]` | |
+| TRUSTED_PROXY_IPS | `[]` | IPs or CIDR ranges (`*` for any) whose `CF-Connecting-IP` header names the client; the image trusts the private ranges |
 | JOBS_EAGER | false | true in tests: `enqueue` executes inline |
 | WORKER_IN_PROCESS | true | dev: start worker threads inside the API process |
 | WORKER_CONCURRENCY | 2 | |
@@ -132,7 +137,8 @@ scripts/                    # dev.ps1, dev.sh
 | DEFAULT_TIMEZONE | `Asia/Jakarta` | |
 | DEFAULT_TAX_RATE_BP | 1100 | 11.00 % PPN (basis points) |
 | C2PA_CERT_PATH, C2PA_KEY_PATH | "" | optional; when set, exports are C2PA-signed |
-| LOG_LEVEL | `INFO` | |
+| LOG_LEVEL | `""` | empty: `INFO` in production, `DEBUG` elsewhere |
+| LOG_FORMAT | `""` | `json` \| `text`; empty: `json` in production, `text` elsewhere (docs/operations/logging.md) |
 
 ### 2.2 Database
 * SQLAlchemy 2.x typed ORM (`DeclarativeBase`, `Mapped`, `mapped_column`). Engine from `DATABASE_URL`.
@@ -143,8 +149,8 @@ scripts/                    # dev.ps1, dev.sh
 * `init_db()` → `Base.metadata.create_all()` (dev/test). Production uses Alembic (`alembic upgrade head`).
 * Primary keys: `id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)`; `new_id()` = `uuid4().hex`.
 * Timestamps: `DateTime(timezone=True)`, UTC (`app.core.timeutil.utcnow()`); `created_at` default, `updated_at` onupdate.
-  SQLite drops tzinfo on read — helpers must treat naive datetimes from the DB as UTC (`ensure_utc(dt)`).
-* JSON columns: `sqlalchemy.JSON`. **Never mutate a JSON value in place** — always assign a new object
+  SQLite drops tzinfo on read, so helpers must treat naive datetimes from the DB as UTC (`ensure_utc(dt)`).
+* JSON columns: `sqlalchemy.JSON`. **Never mutate a JSON value in place**; always assign a new object
   (`obj.data = {**obj.data, "k": v}`), otherwise the change is not persisted (even `obj.data = obj.data` after an
   in-place edit is dropped). `app/db/json_guard.py` enforces this: with `ENV=test` a flush/commit that would lose an
   in-place edit raises `JsonMutationError` naming `Model.column`; `ENV=development` logs a warning; production is off.
@@ -265,7 +271,7 @@ the ORM attribute **`Twin.meta`** (`metadata` is reserved by SQLAlchemy).
   quantity_planned float, quantity_actual float?, status (ChecklistStatus), photo_key?, checked_by_user_id?, checked_at?,
   notes, sort_order int.
 
-### 2.4 Enums — `app/core/enums.py` (StrEnum; mirrored in frontend `src/lib/enums.ts`)
+### 2.4 Enums: `app/core/enums.py` (StrEnum; mirrored in frontend `src/lib/enums.ts`)
 Bilingual labels live in `ENUM_LABELS` (served by `/meta/enums`) and are the single source of truth: frontend
 `locales/{en,id}/enums.json` must be identical. `python -m app.scripts.export_contract` (from `backend/`) writes values,
 labels and the §2.6 matrix to `frontend/src/lib/__fixtures__/contract.json`; the backend suite fails when that file is
@@ -301,7 +307,7 @@ stale and `frontend/src/lib/contract.test.ts` fails when `enums.ts` / `permissio
   signage, pillar_wrap, carpet, photo_booth, wall_drape
 * Locale: id, en
 
-### 2.5 Errors — `app/core/errors.py`
+### 2.5 Errors: `app/core/errors.py`
 `AppError(code, message_key=None, status=400, params=None, details=None)`; subclasses: `BadRequest`(400),
 `Unauthorized`(401), `Forbidden`(403), `NotFound`(404), `Conflict`(409), `ValidationFailed`(422),
 `PayloadTooLarge`(413), `UnsupportedMedia`(415), `RateLimited`(429), `ProviderUnavailable`(503), `Gone`(410, e.g.
@@ -309,9 +315,11 @@ stale and `frontend/src/lib/contract.test.ts` fails when `enums.ts` / `permissio
 (`backend/tests/test_contract_foundation.py` fails for unregistered foundation codes and for en/id messages whose
 `{placeholders}` differ). Shared codes registered by the foundation: `scene.revision_conflict` (§3), `*.not_found` of the
 access helpers, `share.*` of `get_share_ctx`, `safety.*`, `image.*`, `files.*`, `job.*`.
-Every error response body: `{"error": {"code": "venue.not_found", "message": "<localized>", "details": <any|null>}}`.
-`RequestValidationError` → 422 `{"error": {"code": "validation_error", "message": ..., "details": [{loc, msg, type}]}}`.
-Unhandled → 500 `internal_error` (logged with traceback, never leaked). Messages localized via the request locale.
+Every error response body: `{"error": {"code": "venue.not_found", "message": "<localized>", "details": <any|null>, "request_id": "<X-Request-ID>"}}`.
+`RequestValidationError` → 422 `{"error": {"code": "validation_error", "message": ..., "details": [{loc, msg, type}], "request_id": ...}}`,
+with `msg` localized from the Pydantic error `type`.
+Unhandled → 500 `internal_error` (logged with traceback, never leaked). A 5xx `AppError` returns only the detail keys that are
+safe for clients and logs the rest. Messages localized via the request locale.
 Cross-org access returns **404** (never reveal existence).
 
 ### 2.6 Auth, org context, permissions
@@ -370,7 +378,7 @@ Cross-org access returns **404** (never reveal existence).
   `catalog.item_not_found`, `asset.not_found`); a visible venue below `need` → 403 `venue.access_denied`.
   Grantees see the owner's photos and their own uploads, never another grantee's.
 
-### 2.7 Storage — `app/storage`
+### 2.7 Storage: `app/storage`
 ```python
 class Storage(Protocol):
     def put(self, key: str, data: bytes, content_type: str) -> None
@@ -390,7 +398,7 @@ content type and `Cache-Control: private, max-age=<remaining>`. API responses ex
 Files share the API origin (usually the app origin in production), so every response except PDFs carries a sandboxing
 `Content-Security-Policy` and active formats (HTML, SVG, XML, JS) are always served as attachments.
 
-### 2.8 Jobs — `app/jobs`
+### 2.8 Jobs: `app/jobs`
 ```python
 enqueue(db, type: str, payload: dict, *, org_id: str|None, created_by: str|None = None, priority: int = 100,
         max_attempts: int|None = None, entity: tuple[str, str]|None = None, dedupe_key: str|None = None,
@@ -419,7 +427,7 @@ class JobFailure(Exception): code, message   # (code, message=None, details=None
 * Job types (owner): `photo.analyze` (B2: segmentation + depth/scale; enqueued by B1 after upload), `photo.suggest` (B2),
   `asset.cutout`, `asset.attributes`, `asset.model3d` (B4), `preview.generate` (B5), `quote.proposal` (B8).
 
-### 2.9 AI provider layer — `app/ai`
+### 2.9 AI provider layer: `app/ai`
 * `app/ai/base.py` (foundation):
 ```python
 @dataclass class ZoneMask:     label: str; mask: np.ndarray  # uint8 HxW 0/255; confidence: float; source: str; display_name: str|None = None
@@ -445,12 +453,12 @@ class Provider(ABC):           kind: ClassVar[str]; name: ClassVar[str]; priorit
   `upscale.upscale(image, scale: int = 2) -> np.ndarray`; `privacy.detect(image) -> list[Detection]`;
   `cutout.cutout(image, hint_box=None) -> np.ndarray (RGBA)`; `model3d.generate(images: list[np.ndarray RGBA], real_size: dict, category: str) -> bytes (GLB)`;
   `quality.structure(original, generated, protected_mask) -> dict` and `quality.similarity(a_rgba, b_rgba) -> float`.
-* `app/ai/registry.py`: `@register_provider` class decorator; `get_provider(kind) -> Provider` — setting `AI_<KIND>`:
+* `app/ai/registry.py`: `@register_provider` class decorator; `get_provider(kind) -> Provider`, driven by the setting `AI_<KIND>`:
   `auto` → highest-priority available provider; a named provider that is unavailable falls back to the best available one
   and logs a warning (result metadata gets `degraded: true`). `providers_status() -> list[dict]` for `/api/v1/ai/status`.
   Modules in `app/ai/**` are auto-imported on first registry use (thread-safe: concurrent callers wait for discovery;
   never call `get_provider` at import time). Provider instances are shared singletons: `provider.degraded` /
-  `provider.result_meta()` (`{"provider", "degraded"}`) reflect the selection **of the calling thread/context** — read them
+  `provider.result_meta()` (`{"provider", "degraded"}`) reflect the selection **of the calling thread/context**, so read them
   in the thread that called `get_provider`, and never define a class attribute named `degraded`.
 * Priorities: remote GPU (`gpu_http`) 100 > local heavy (diffusers/onnx) 50 > CPU classical 10.
 * `app/ai/licenses.py`: `MODEL_LICENSES: dict[model_id, ModelLicense(license, commercial_ok: bool|None, notes)]` covering
@@ -477,7 +485,7 @@ All responses JSON; images base64 PNG.
 * `POST /v1/cutout` multipart `image` → `{rgba_png_b64}`
 * `POST /v1/image-to-3d` multipart `images[]`, form `params` JSON `{target_height_m, ...}` → `{glb_b64, tris}`
 
-### 2.11 Gemini — `app/ai/gemini/client.py`
+### 2.11 Gemini: `app/ai/gemini/client.py`
 ```python
 class LLMUnavailable(Exception)   # callers catch → deterministic fallback
 class GeminiClient:
@@ -490,7 +498,7 @@ class GeminiClient:
                       # validated; raises LLMUnavailable
     def generate_text(self, *, model, system, prompt, timeout=None, org=None, images=(), temperature=None) -> str
 @dataclass(frozen=True) class ToolSpec: name: str; description: str; parameters: dict (JSON schema); fn: Callable[[dict], Any]
-class SafeImage: data: bytes; mime: str; people_detected: bool   # immutable; the constructor always raises TypeError —
+class SafeImage: data: bytes; mime: str; people_detected: bool   # immutable; the constructor always raises TypeError;
                                                                   # only app.services.privacy.make_safe_image() creates one
 def get_gemini() -> GeminiClient
 ```
@@ -502,7 +510,7 @@ Uses `google.genai` (`genai.Client(api_key=...)`, `client.models.generate_conten
 JSON response mode, 2 retries on 429/5xx with backoff, timeout, never logs image bytes or personal data.
 Model IDs come from settings (PRD defaults). Model-not-found or quota errors → `LLMUnavailable`.
 
-### 2.12 Imaging utilities — `app/imaging` (foundation)
+### 2.12 Imaging utilities: `app/imaging` (foundation)
 * `io.py`: `load_upload(data: bytes, *, max_side: int) -> LoadedImage(rgb: np.ndarray, meta: dict)` (validates
   JPEG/PNG/WebP/HEIC via Pillow + pillow-heif, rejects others with `UnsupportedMedia`, guards decompression bombs
   (≤ 80 MP), applies EXIF orientation, converts to RGB (alpha composited on white), resizes to `max_side` (INTER_AREA),
@@ -517,7 +525,7 @@ Model IDs come from settings (PRD defaults). Model-not-found or quota errors →
   (vectorized numpy, arrays in 0..1), `extract_palette(rgb, k=5, mask=None) -> list[{hex, fraction}]` (k-means in OKLab),
   `color_name(hex_color, locale) -> str` (nearest of a named list incl. Indonesian names: merah, putih, emas, hijau, …), `is_hex(s)`,
   `hex_to_oklab(hex)`, `normalize_hex(s) -> '#RRGGBB'` (ValueError for invalid input).
-* `recolor.py` — **canonical instant-recolor formula** (frontend `src/lib/recolor` must match within ±2/255):
+* `recolor.py`: **canonical instant-recolor formula** (frontend `src/lib/recolor` must match within ±2/255):
   ```
   inputs: rgb uint8 HxWx3, alpha m ∈ [0,1] (mask/255 · strength; feathered allowed), target hex, detail k = 1.0
   lab = oklab(linear(rgb/255))
@@ -544,7 +552,7 @@ Model IDs come from settings (PRD defaults). Model-not-found or quota errors →
   captures. `embed_provenance(image_bytes, fmt, meta: dict) -> bytes` writes XMP (IPTC DigitalSourceType
   `http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia`, generator, model, mode, created) into PNG
   (iTXt `XML:com.adobe.xmp`) / JPEG (APP1).
-* `geometry.py` — single-view ground-plane camera model (pinhole, principal point at image center, level camera rotated
+* `geometry.py`: single-view ground-plane camera model (pinhole, principal point at image center, level camera rotated
   only by `roll_deg`, y down in image, camera height `h` above floor, horizon row `v_h = horizon_v·H`,
   `f = max(W,H)·f35_mm/36`, `cx = W/2`):
   * `ground_point(u, v, cam) -> (X, Z) | None`: `Z = f·h/(v − v_h)`, `X = (u − cx)·Z/f` (None if `v ≤ v_h + 0.01·H`).
@@ -562,7 +570,7 @@ Model IDs come from settings (PRD defaults). Model-not-found or quota errors →
     (if a floor zone exists) else from venue dimensions; `confidence` lower when uncalibrated.
   * `camera_from_exif(exif, W, H) -> CameraModel`.
 
-### 2.13 i18n — `app/core/i18n.py`
+### 2.13 i18n: `app/core/i18n.py`
 `register_messages({"venue.not_found": {"en": "Venue not found", "id": "Venue tidak ditemukan"}})`,
 `t(key, locale, /, **params)` (`str.format` params; falls back to `en`, then to the key; `key`/`locale` are positional-only
 so placeholders may use any name), `normalize_locale(s) -> 'id'|'en'`.
@@ -570,14 +578,16 @@ Message modules live in `app/i18n/<feature>.py` and are auto-imported at startup
 
 ### 2.14 Rate limiting, audit, hooks
 * `app/core/ratelimit.py`: in-memory sliding window `RateLimiter`; dependency factory `rate_limit(bucket: str, per_min: int, key: Callable[[Request], str])`
-  → 429 `rate_limited` with `Retry-After`. (Single-process; document Redis for multi-process.)
+  → 429 `rate_limited` with `Retry-After`. Single-process: production runs one API process (docs/DEPLOYMENT.md, "One API
+  instance"). The default key is the client address from `app/core/proxy.py`: `CF-Connecting-IP` when the peer is in
+  `TRUSTED_PROXY_IPS`, otherwise the peer.
 * `app/core/audit.py`: `audit(db, *, action, entity_type, entity_id, org_id=None, user_id=None, actor='user', data=None, ip=None)`
   (adds row; caller commits). Must be called for: share link create/revoke, venue share grant/revoke, rights changes,
   member role changes, client erase/export, price changes, quote status changes.
-* `app/core/hooks.py`: `@on_startup` registry — run after `init_db()` in the lifespan, each in its own session; failures logged,
+* `app/core/hooks.py`: `@on_startup` registry, run after `init_db()` in the lifespan, each in its own session; failures logged,
   never fatal. Used e.g. by themes to seed presets (idempotent upsert).
 
-### 2.15 App factory — `app/main.py`
+### 2.15 App factory: `app/main.py`
 `create_app()`: settings, logging, CORS, error handlers, request-id middleware, GZip, auto-include every module in
 `app/api/routers/` that exposes `router` (sorted by module name), `/files` router, lifespan (init_db, startup hooks,
 in-process worker start/stop). `app = create_app()`.
@@ -586,7 +596,8 @@ in-process worker start/stop). `app = create_app()`.
 * FastAPI 0.142 composes included routers lazily: `app.routes` holds `_IncludedRouter` objects, not a flat list of
   `APIRoute`s. Inspect routes through `app.openapi()` (or `app.url_path_for(name)`), never by walking `app.routes`.
 * `python -m app.scripts.export_openapi ../docs/openapi.json` refuses to export when a router failed to import or
-  operation ids collide; afterwards run `npm run gen:api` and `npm run check:api` in `frontend/`.
+  operation ids collide; `make openapi` runs it, then `gen:api` and `check:api`, from the repository root.
+* `/api/docs` and `/api/openapi.json` are served outside production only; the export script works in every environment.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -596,7 +607,9 @@ Lists return `{"items": [...], "total": n, "limit": l, "offset": o}`. Mutations 
 `base_revision` and return 409 `scene.revision_conflict` with the current scene on mismatch.
 
 **Foundation [BE0]**
-- `GET /api/health`; `GET /api/v1/meta/enums` (all enums + localized labels); `GET /api/v1/ai/status` (providers, availability, license register)
+- `GET /api/health` (readiness, with a database round trip) and `GET /api/healthz` (liveness), both reporting only the status
+  and the version; `GET /api/v1/meta/enums` (all enums + localized labels); `GET /api/v1/ai/status` (`org.manage`; providers
+  with reason codes, availability, license register)
 - `POST /auth/register` {email, password, full_name, org_name, org_kind, locale} → `TokenPair` + user + memberships
 - `POST /auth/login`, `POST /auth/refresh` {refresh_token}, `POST /auth/logout` {refresh_token}, `GET /auth/me`, `PATCH /auth/me` (full_name, locale, current_password+new_password)
 - `GET|PATCH /org` (settings incl. tax_rate_bp, is_pkp, default_locale, timezone, brand_colors, settings{...}) ; `GET /orgs/directory?q=` (name/slug/kind only)
@@ -714,7 +727,7 @@ reuse_allowed: bool, permission_note, permission_doc_key?, recorded_by_user_id, 
 4.8 **DesignBrief.structured** (producer B3; consumers B5, B6, B8, F2):
 ```json
 {
-  "version": 1, "title": "Red Romance — Jawa Modern", "locale": "id",
+  "version": 1, "title": "Red Romance: Jawa Modern", "locale": "id",
   "theme_key": "red_romance", "style_tags": ["modern", "javanese"], "adat": "jawa", "mood": "evening",
   "palette": [{"hex": "#B3001B", "role": "primary", "name": "Merah mawar"}],
   "flowers": [{"type": "rose", "color_hex": "#B3001B", "density": "high"}],
@@ -754,7 +767,7 @@ Foundation helper `app/services/versioning.py`: `snapshot_scene(db, scene) -> di
 `create_version(db, scene, *, message=None, source='manual', user_id=None, voter_id=None, comment_id=None, snapshot=None) -> SceneVersion`
 (increments `scene.current_version_number` atomically), `restore_version(db, scene, number, *, user_id, locale=None) -> SceneVersion`
 (auto-saves the current state first when it differs from the latest version, rewrites scene name/theme/brief/data +
-placed items from the snapshot (item ids kept), bumps revision, creates a new `restore` version — never destructive;
+placed items from the snapshot (item ids kept), bumps revision, creates a new `restore` version (never destructive);
 404 `scene.version_not_found`, 409 `scene.version_unsupported`), `bump_revision(scene) -> int`. The caller commits.
 
 4.15 **Template.data**: `{"brief": {...}, "palette": [...], "elements": {...}, "lighting_preset": ..., "items": [{catalog_item_id,
@@ -819,7 +832,7 @@ or `discount_pct` on matched lines; `discounts[]` = `{label, type: pct|fixed, va
 
 5.6 **Catalog vs inspiration mode** (DV-FR-31): catalog (default) → references = cut-outs of catalog items chosen from the brief's
 `catalog_matches` and the scene's photo placements; prompts name only catalog items; providers must not invent other decor.
-Inspiration → no references; every image and UI surface is marked "Inspiration — not from catalog".
+Inspiration → no references; every image and UI surface is marked "Inspiration, not from catalog".
 
 5.7 **Structure check** (DV-FR-71): on 512-px grayscale copies, `protected = NOT dilate(edit_mask, 2% of width)`;
 metrics over protected pixels: mean SSIM (skimage `structural_similarity(full=True)`) and edge F1 (Canny, 3-px tolerance).
@@ -831,16 +844,16 @@ Stored as `GeneratedImage.structure = {ssim, edge_f1, passed, attempts, pasted_b
 5.8 **Labels & provenance** (DV-FR-70/73): every GeneratedImage (`image_key`) and every export carries the burned-in
 "AI preview" badge and XMP provenance; AR/3D captures carry "AR preview". UI additionally overlays the badge.
 
-5.9 **Live sync protocol** (DV-FR-106) — WebSocket JSON messages:
+5.9 **Live sync protocol** (DV-FR-106) over WebSocket, as JSON messages:
 * server → client on connect: `{"type":"hello","scene_id","revision","you":{"client_id","name","role","can_edit"},"presence":[...],"items":[...]}`
 * client → server: `{"type":"op","op_id","op":"item.add"|"item.update"|"item.remove","item"?:{...},"item_id"?,"patch"?:{position?,rotation?,scale?,variant_id?,locked?}}`,
   `{"type":"presence","pose"?:{"position":[...],"rotation":[...]},"status":"viewing"|"editing"}`, `{"type":"ping"}`
 * server → all: `{"type":"op_applied","op_id","by","revision","op","item"?,"item_id"?}`; to sender on failure
   `{"type":"op_rejected","op_id","error":{"code","message"}}`; `{"type":"presence","clients":[...]}`; `{"type":"pong"}`
-* Ops require `ar.edit` (vendor) — share viewers are read-only. Applied ops persist immediately (PlacedItem + revision bump);
+* Ops require `ar.edit` (vendor); share viewers are read-only. Applied ops persist immediately (PlacedItem + revision bump);
   last-writer-wins per item; ≤ 64 KB per message; ≥ 10 concurrent clients per scene; broadcast latency target ≤ 1 s.
 
-5.10 **Privacy** (DV-FR-03/72, UU PDP) — `app/services/privacy.py` (foundation):
+5.10 **Privacy** (DV-FR-03/72, UU PDP) in `app/services/privacy.py` (foundation):
 `mask_people(rgb) -> (masked_rgb, report)` runs the privacy provider (YuNet ONNX from `MODELS_DIR` if present, else Haar
 frontal + profile cascades; persons via HOG people detector on a ≤ 800 px copy), pixelates+blurs faces (box expanded 25%)
 and, if `PRIVACY_BLUR_PERSONS`, blurs person boxes. Every uploaded image (venue photos, references, inspiration/concept photos,
@@ -850,7 +863,7 @@ Prompt safety: `check_instruction(text) -> None | raises BadRequest("safety.peop
 (EN/ID patterns such as "add a bride", "change her face", "tambahkan orang", "ganti wajah") while allowing decor terms
 ("meja tamu", "kursi pengantin", "pelaminan"). Negative prompts always include "people, person, human, face, crowd".
 Region edits overlapping detected face boxes are rejected.
-Implementation notes: `report` = §4.4 plus `provider`, `degraded`, `persons_blurred`, `detections` (normalized boxes) —
+Implementation notes: `report` = §4.4 plus `provider`, `degraded`, `persons_blurred`, `detections` (normalized boxes);
 store it as `VenuePhoto.privacy`. No detector can run → `ProviderUnavailable("privacy.unavailable")` (never store the image).
 `PRIVACY_BLUR_PERSONS` blurs only person detections that are confident or have a face in their head region (the HOG
 detector fires on decor). `check_instruction` also rejects *removing* people. `make_safe_image(masked_rgb, report)` refuses
@@ -936,7 +949,7 @@ editors append `with_people_negative(negative_prompt)`.
 |---|---|---|---|
 | BE0a | Backend core | `backend/{pyproject.toml,requirements*.txt,.env.example}`, `app/main.py`, `app/core/**`, `app/db/**`, `app/schemas/common.py`, `app/storage/**`, `app/jobs/{queue,worker,registry}.py`, `app/services/{access,versioning,catalog_query}.py`, `app/api/routers/{health,auth,org,jobs,meta}.py`, `app/files.py`, `app/scripts/**`, `tests/conftest.py`, `tests/test_foundation_*.py` | DV-FR-94 core |
 | BE0b | AI & imaging core | `app/imaging/**`, `app/ai/{base,registry,licenses,gpu_client}.py`, `app/ai/gemini/**`, `app/ai/privacy/**`, `app/services/privacy.py`, `tests/synth.py`, `tests/test_imaging_*.py`, `tests/test_ai_core_*.py` | DV-FR-03/70/72 core |
-| FE0 | Frontend shell | everything in `frontend/` except `src/features/**` (FE0 creates `src/features/auth/` only) | — |
+| FE0 | Frontend shell | everything in `frontend/` except `src/features/**` (FE0 creates `src/features/auth/` only) | None |
 | B1 | Venues & capture | `api/routers/venues.py`, `services/venues/**`, `schemas/venues.py`, `i18n/venues.py`, `tests/test_venues*.py` | 01,02,03,04,74,90,94,95,100,102 (markers) |
 | B2 | Space understanding | `api/routers/zones.py`, `services/space/**`, `schemas/space.py`, `ai/segmentation/**`, `ai/depth/**`, `jobs/handlers/photo.py`, `i18n/space.py`, `tests/test_space*.py` | 10,11,12,13 |
 | B3 | Themes & briefs | `api/routers/themes.py`, `services/themes/**`, `schemas/themes.py`, `i18n/themes.py`, `tests/test_themes*.py` | 20,21,22,23,26,27 |

@@ -1,4 +1,4 @@
-"""app.imaging.io — upload validation/decoding and encoders (ARCHITECTURE §2.12)."""
+"""app.imaging.io: upload validation/decoding and encoders (ARCHITECTURE §2.12)."""
 
 from __future__ import annotations
 
@@ -247,7 +247,23 @@ def test_load_upload_handles_malformed_exif_values() -> None:
     assert loaded.meta["exif"]["Make"] == "Canon"
 
 
+def test_heic_without_the_native_codec_is_a_clear_415(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.imaging.io as image_io
+    from app.core.errors import UnsupportedMedia
+
+    monkeypatch.setattr(image_io, "HEIF_AVAILABLE", False)
+    data = struct.pack(">I", 24) + b"ftypheic" + b"\x00\x00\x00\x00" + b"mif1heic" + b"\x00" * 64
+    assert sniff_format(data) == "heif"
+    with pytest.raises(UnsupportedMedia) as exc:
+        load_upload(data, max_side=2048)
+    assert exc.value.code == "image.heic_unavailable" and exc.value.status == 415
+
+
 def test_load_upload_heic() -> None:
+    import app.imaging.io as image_io
+
+    if not image_io.HEIF_AVAILABLE:
+        pytest.skip("the pillow-heif native library cannot be loaded on this host")
     pillow_heif = pytest.importorskip("pillow_heif")
     if not pillow_heif.libheif_info().get("encoders", {}).get("x265") and not pillow_heif.libheif_info().get("HEIF"):
         pytest.skip("pillow-heif was built without a HEVC encoder; cannot create a HEIC fixture")

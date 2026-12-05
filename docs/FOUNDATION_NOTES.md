@@ -7,7 +7,7 @@ signatures, test fixtures and pitfalls found while building and auditing the fou
 State at hand-off: backend 828 tests passing, frontend 345 tests passing, typecheck clean, build OK.
 
 ## Local environment
-- The development backend port is **8100** (port 8000 is used by another project on this machine — never
+- The development backend port is **8100** (port 8000 is used by another project on this machine; never
   stop it). `PUBLIC_BASE_URL` defaults to `http://localhost:8100`; the Vite proxy targets it (override with
   `VITE_API_PROXY_TARGET`).
 - When you start a server for a smoke test, use your own port (e.g. 8791+) and an isolated `DATA_DIR` in
@@ -85,7 +85,7 @@ State at hand-off: backend 828 tests passing, frontend 345 tests passing, typech
 - `recolor(rgb, mask, hex, strength=1.0, detail=1.0)`, `recolor_many(rgb, [(mask, hex, strength)], detail=1.0)`.
   If `imaging/recolor.py` changes, re-run `python -m app.scripts.export_recolor_vectors` (frontend parity).
 - `apply_label(rgb, text="AI preview")`, `embed_provenance(bytes, fmt, meta)`.
-- `load_upload(data, *, max_side)` — enforce the per-file `MAX_UPLOAD_MB` limit yourself.
+- `load_upload(data, *, max_side)`: enforce the per-file `MAX_UPLOAD_MB` limit yourself.
 - Geometry takes **pixel** coordinates (multiply normalized API points by width/height):
   `ground_point(u, v, cam)`, `object_pixel_height(height_m, v_base, cam)`,
   `zone_size(mask, label, cam, *, elevation_m=None, floor_mask=None, venue_dimensions=None)` (pass
@@ -100,12 +100,12 @@ State at hand-off: backend 828 tests passing, frontend 345 tests passing, typech
 - In endpoints that need login use `ctx.locale` (`Depends(get_locale)` declared before `ctx` ignores user/org
   preferences).
 - Datetimes come back from the database timezone-aware (UTC); compare with `utcnow()`.
-- `t(key, locale, /, **params)` — `key` and `locale` are positional-only.
+- `t(key, locale, /, **params)`: `key` and `locale` are positional-only.
 - Enum values, labels and the permission matrix belong to the backend. After changing them run
   `python -m app.scripts.export_contract`; both test suites fail when they drift.
 - Register every error code you raise in `app/i18n/<feature>.py` in **both** languages with the same
   `{placeholders}`; a contract test enforces this.
-- `scene.revision_conflict` is already registered — raise `Conflict("scene.revision_conflict", details={"scene": ...})`.
+- `scene.revision_conflict` is already registered, so raise `Conflict("scene.revision_conflict", details={"scene": ...})`.
 - Share package (B7): use error codes containing `voter`, `session` or `pin` for stale share credentials; the
   frontend relies on this to clear them.
 - Data model naming: the `Twin.metadata` column is reached through the attribute `Twin.meta`;

@@ -1,5 +1,5 @@
 /**
- * AuthProvider — owns the signed-in session (user, memberships, current org) for the whole app.
+ * AuthProvider: owns the signed-in session (user, memberships, current org) for the whole app.
  *
  * - Boot: with stored tokens it loads `GET /auth/me`; offline it falls back to the cached profile so the
  *   shell (and offline AR) still opens; without a cache it reports `status: 'error'` with a retry.

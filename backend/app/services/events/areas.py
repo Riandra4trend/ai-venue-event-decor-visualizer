@@ -25,6 +25,7 @@ from app.db.models.event import Event, PlacedItem, Scene
 from app.db.models.preview import GeneratedImage, Generation
 from app.db.models.venue import Venue, VenuePhoto
 from app.services.access import venue_access_level, visible_photos_query
+from app.storage.failures import log_storage_failure
 
 PREVIEW_KINDS: frozenset[str] = frozenset({"preview", "recolor", "region_edit"})
 
@@ -100,7 +101,8 @@ def signed_url(key: str | None) -> str | None:
         from app.storage import get_storage
 
         return get_storage().url(key)
-    except Exception:  # invalid key / storage misconfigured: never break listings
+    except Exception as exc:  # invalid key / storage misconfigured: never break listings
+        log_storage_failure("sign", exc)
         return None
 
 

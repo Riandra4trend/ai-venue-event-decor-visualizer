@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/errors';
+import { NOT_SET } from '@/lib/format';
 import { renderWithProviders } from '@/test/utils';
 import {
   Button,
@@ -293,7 +294,7 @@ describe('DataTable', () => {
   ];
   const columns = [
     { id: 'name', header: 'Nama', cell: (r: (typeof rows)[number]) => r.name, sortValue: (r: (typeof rows)[number]) => r.name },
-    { id: 'guests', header: 'Tamu', cell: (r: (typeof rows)[number]) => r.guests ?? '—', sortValue: (r: (typeof rows)[number]) => r.guests, align: 'right' as const },
+    { id: 'guests', header: 'Tamu', cell: (r: (typeof rows)[number]) => r.guests ?? NOT_SET, sortValue: (r: (typeof rows)[number]) => r.guests, align: 'right' as const },
   ];
 
   it('sorts (nulls last) and exposes aria-sort', async () => {

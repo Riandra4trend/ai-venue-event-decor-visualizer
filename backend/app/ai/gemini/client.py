@@ -2,22 +2,22 @@
 
 Gemini plans and writes; it never draws, never prices and never sees unmasked photos.
 
-* **Availability** — :meth:`GeminiClient.available` is ``False`` when there is no ``GEMINI_API_KEY``, when
+* **Availability**: :meth:`GeminiClient.available` is ``False`` when there is no ``GEMINI_API_KEY``, when
   the organization set ``settings.gemini_mode = "off"``, or for image requests on the **free tier**
   unless the organization allowed it (``settings.allow_free_tier_photo_use``). Every generate call
-  enforces the same rules and raises :class:`LLMUnavailable` — callers catch it and use their
+  enforces the same rules and raises :class:`LLMUnavailable`; callers catch it and use their
   deterministic rule-based fallback.
-* **Privacy guard** — images must be :class:`SafeImage` objects, which only
+* **Privacy guard**: images must be :class:`SafeImage` objects, which only
   ``app.services.privacy.make_safe_image()`` creates (after people/face masking). On the free tier, images
   in which people were detected (even masked) are never sent (PRD: "photos with guests are never sent").
   Prompts, responses and image bytes are never logged.
-* **JSON mode** — ``response_mime_type="application/json"`` with ``response_json_schema`` derived from the
+* **JSON mode**: ``response_mime_type="application/json"`` with ``response_json_schema`` derived from the
   Pydantic model (``$ref`` s inlined); the answer is validated with the model; one repair round-trip on
   invalid JSON, then :class:`LLMUnavailable`.
-* **Function calling** — automatic function calling is disabled; a manual loop executes
+* **Function calling**: automatic function calling is disabled; a manual loop executes
   :class:`ToolSpec` functions (``fn(args: dict) -> JSON-able``) for up to ``max_tool_rounds`` rounds, then
   asks for the final answer with function calling switched off.
-* **Errors** — 429/5xx and connection errors are retried twice with exponential backoff; 400/404 (bad
+* **Errors**: 429/5xx and connection errors are retried twice with exponential backoff; 400/404 (bad
   request / unknown model), 401/403, timeouts, safety blocks and exhausted retries → :class:`LLMUnavailable`.
 """
 
@@ -386,7 +386,7 @@ class GeminiClient:
                                 text=(
                                     "Your previous answer was not valid JSON for the required schema "
                                     f"({problem}). Reply again with only the corrected JSON object that "
-                                    "matches the schema exactly — no prose, no markdown."
+                                    "matches the schema exactly, with no prose and no markdown."
                                 )
                             )
                         ],

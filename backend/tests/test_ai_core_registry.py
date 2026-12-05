@@ -1,4 +1,4 @@
-"""app.ai.registry — provider registration, selection, fallback and status (ARCHITECTURE §2.9)."""
+"""app.ai.registry: provider registration, selection, fallback and status (ARCHITECTURE §2.9)."""
 
 from __future__ import annotations
 
@@ -109,8 +109,8 @@ def test_no_available_provider_raises_503(make_provider: Callable[..., type[Prov
     err = exc.value
     assert err.code == "ai.provider_unavailable" and err.status == 503
     reasons = {p["name"]: p["reason"] for p in err.details["providers"]}
-    assert reasons["gpu"] == "not configured"
-    assert "availability check failed" in reasons["broken"]
+    assert reasons == {"gpu": R.REASON_NOT_CONFIGURED, "broken": R.REASON_CHECK_FAILED}
+    assert "probe exploded" not in str(err.details)
     with pytest.raises(ProviderUnavailable):
         R.get_provider(KIND, "gpu")
     with pytest.raises(ProviderUnavailable):
@@ -123,7 +123,7 @@ def test_failing_constructor_is_reported_not_raised(make_provider: Callable[...,
     assert R.select_provider(KIND).provider.name == "cpu"
     rows = [p for p in R.providers_status() if p["kind"] == KIND]
     heavy = next(p for p in rows if p["name"] == "heavy")
-    assert heavy["available"] is False and "initialisation failed" in heavy["reason"]
+    assert heavy["available"] is False and heavy["reason"] == R.REASON_INIT_FAILED
 
 
 def test_instances_are_shared_and_listed(make_provider: Callable[..., type[Provider]]) -> None:
@@ -256,7 +256,8 @@ def test_providers_status_shape(make_provider: Callable[..., type[Provider]]) ->
         assert prios == sorted(prios, reverse=True)
     mine = {row["name"]: row for row in status if row["kind"] == KIND}
     assert mine["cpu"]["selected"] is True and mine["gpu"]["selected"] is False
-    assert mine["gpu"]["available"] is False and mine["gpu"]["reason"] == "down"
+    assert mine["gpu"]["available"] is False and mine["gpu"]["reason"] == R.REASON_UNAVAILABLE
+    assert mine["cpu"]["reason"] == R.REASON_OK
     assert mine["cpu"]["models"] == [{"id": "opencv", "license": "Apache-2.0", "commercial_ok": True}]
     assert mine["gpu"]["models"] == [{"id": "sam3", "license": "SAM License", "commercial_ok": None},
                                      {"id": "made-up-model", "license": "unknown", "commercial_ok": None}]
@@ -287,4 +288,38 @@ def test_ai_status_endpoint(client: Any, owner: Any) -> None:
     assert licenses["qwen-image-edit-2511"]["commercial_ok"] is True
     assert licenses["flux1-kontext-dev"]["commercial_ok"] is False
     assert body["env"] == "test"
+    reasons = {(p["kind"], p["name"]): p["reason"] for p in body["providers"]}
+    assert reasons[("privacy", "yunet")] == R.REASON_MODEL_MISSING
+    assert reasons[("privacy", "gpu_http")] == R.REASON_NOT_CONFIGURED
+    assert "GPU_SERVER_URL" not in response.text and "download_models" not in response.text
     assert client.get("/api/v1/ai/status").status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("available", "reason", "code"),
+    [
+        (True, "anything", R.REASON_OK),
+        (False, "GPU_SERVER_URL is not set", R.REASON_NOT_CONFIGURED),
+        (False, "face_detection_yunet_2023mar.onnx not found in MODELS_DIR (run app.scripts.download_models)",
+         R.REASON_MODEL_MISSING),
+        (False, "'flux1-kontext-dev' is not licensed for commercial use (FLUX.1 [dev] Non-Commercial)",
+         R.REASON_LICENSE_RESTRICTED),
+        (False, "initialisation failed: OSError", R.REASON_INIT_FAILED),
+        (False, "availability check failed: RuntimeError", R.REASON_CHECK_FAILED),
+        (False, "unknown provider", R.REASON_UNKNOWN_PROVIDER),
+        (False, "HTTP 503", R.REASON_UNAVAILABLE),
+    ],
+)
+def test_reason_codes_never_carry_operator_text(available: bool, reason: str, code: str) -> None:
+    assert R.reason_code(available, reason) == code
+
+
+def test_repeated_fallback_warnings_are_throttled(make_provider: Callable[..., type[Provider]],
+                                                  caplog: pytest.LogCaptureFixture) -> None:
+    make_provider("cpu", 10)
+    make_provider("gpu", 100, available=False, reason="server down")
+    with caplog.at_level(logging.DEBUG, logger="app.ai.registry"):
+        for _ in range(5):
+            R.select_provider(KIND, "gpu")
+    fallbacks = [r for r in caplog.records if "falling back" in r.getMessage()]
+    assert [r.levelno for r in fallbacks] == [logging.WARNING] + [logging.DEBUG] * 4

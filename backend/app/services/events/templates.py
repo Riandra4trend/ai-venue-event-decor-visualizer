@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import OrgContext
 from app.core.enums import VersionSource
 from app.core.errors import AppError, NotFound, ValidationFailed
+from app.core.format import NOT_SET
 from app.core.i18n import t
 from app.db.models.event import Event, PlacedItem, Scene, SceneVersion, Template, default_scene_data
 from app.db.models.preview import GeneratedImage
@@ -49,6 +50,7 @@ from app.services.events.scenes import (
     theme_visible,
 )
 from app.services.versioning import create_version
+from app.storage.failures import log_storage_failure
 
 TEMPLATE_SCHEMA = 1
 ROOM_MARGIN_M = 0.3
@@ -258,7 +260,8 @@ def _copy_thumbnail(db: Session, ctx: OrgContext, scene: Scene, event: Event, te
                 continue
             try:
                 data = storage.get(key)
-            except Exception:
+            except Exception as exc:
+                log_storage_failure("read", exc)
                 continue
             ext = key.rsplit(".", 1)[-1].lower() if "." in key.rsplit("/", 1)[-1] else "jpg"
             if ext not in ("jpg", "jpeg", "png", "webp"):
@@ -456,7 +459,7 @@ def apply_template(
                 photo_skipped_for_access = True
             photo = first_by_shot.get(str(entry.get("shot_type") or ""))
             if photo is None:
-                _skip(report, entry, "no_matching_photo", locale, shot_type=entry.get("shot_type") or "-")
+                _skip(report, entry, "no_matching_photo", locale, shot_type=entry.get("shot_type") or NOT_SET)
                 continue
             values.update(
                 photo_id=photo.id,
@@ -531,8 +534,8 @@ def delete_template_files(template: Template) -> None:
         from app.storage import get_storage
 
         get_storage().delete(template.thumbnail_key)
-    except Exception:  # pragma: no cover - best effort
-        pass
+    except Exception as exc:  # pragma: no cover - best effort
+        log_storage_failure("delete", exc)
 
 
 def get_template_or_404(db: Session, ctx: OrgContext, template_id: str) -> Template:

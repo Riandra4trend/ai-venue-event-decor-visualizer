@@ -14,6 +14,8 @@ Upload policy (:func:`load_upload`)
 * **Decompression bombs**: images above 80 megapixels are rejected with 413
   ``image.too_many_pixels`` *before* pixel data is decoded (Pillow's own bomb error is mapped too).
 * Zero-byte, truncated or garbage input → 415 ``image.empty`` / ``image.corrupt``.
+* When the ``pillow-heif`` native library cannot be loaded (for example a host policy blocks its DLL), the
+  module still imports: a warning is logged once and HEIC/HEIF uploads get 415 ``image.heic_unavailable``.
 * EXIF orientation 1–8 is applied, embedded ICC profiles are converted to sRGB (iPhone Display-P3,
   Adobe RGB, CMYK), every pixel mode (CMYK, L, LA, P, I;16, I, F, …) becomes 8-bit RGB, transparency
   is composited on **white**, and the image is downscaled to ``max_side`` with ``INTER_AREA``.
@@ -44,10 +46,19 @@ from app.core.i18n import register_messages
 
 log = logging.getLogger(__name__)
 
-pillow_heif.register_heif_opener(thumbnails=False)
+try:
+    pillow_heif.register_heif_opener(thumbnails=False)
+    HEIF_AVAILABLE = True
+except (ImportError, OSError) as _heif_error:
+    HEIF_AVAILABLE = False
+    log.warning(
+        "HEIC/HEIF uploads are disabled: the pillow-heif native library could not be loaded (%s)",
+        type(_heif_error).__name__,
+    )
 
 __all__ = [
     "ACCEPTED_UPLOAD_FORMATS",
+    "HEIF_AVAILABLE",
     "MAX_PIXELS",
     "LoadedImage",
     "decode_image",
@@ -110,8 +121,12 @@ register_messages(
             "id": "Format gambar tidak didukung. Silakan unggah foto JPEG, PNG, WebP, atau HEIC.",
         },
         "image.corrupt": {
-            "en": "The image could not be read. The file may be damaged or incomplete — please upload it again.",
-            "id": "Gambar tidak dapat dibaca. Berkas mungkin rusak atau tidak lengkap — silakan unggah ulang.",
+            "en": "The image could not be read. The file may be damaged or incomplete. Please upload it again.",
+            "id": "Gambar tidak dapat dibaca. Berkas mungkin rusak atau tidak lengkap. Silakan unggah ulang.",
+        },
+        "image.heic_unavailable": {
+            "en": "HEIC photos cannot be processed right now. Please upload a JPEG, PNG or WebP photo.",
+            "id": "Foto HEIC belum dapat diproses saat ini. Silakan unggah foto JPEG, PNG, atau WebP.",
         },
         "image.too_many_pixels": {
             "en": "The image is too large ({megapixels} MP). The maximum is {max_mp} MP.",
@@ -222,6 +237,8 @@ _DECODE_ERRORS = (OSError, SyntaxError, ValueError, EOFError, struct.error, zlib
 
 def _open(buf: bytes, fmt: str) -> Image.Image:
     """Open (header only) with only the allowed decoder; enforce the pixel limit before decoding."""
+    if fmt == "heif" and not HEIF_AVAILABLE:
+        raise UnsupportedMedia("image.heic_unavailable", details={"format": fmt})
     try:
         im = Image.open(io.BytesIO(buf), formats=list(_PIL_FORMATS[fmt]))
     except Image.DecompressionBombError as exc:

@@ -1,0 +1,123 @@
+name: decor-visualizer-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend-settings: &backend-settings
+  ACCESS_TOKEN_TTL_MIN:
+  REFRESH_TOKEN_TTL_DAYS:
+  SIGNED_URL_TTL_SEC:
+  WORKER_CONCURRENCY:
+  JOB_STALE_SEC:
+  JOB_MAX_ATTEMPTS:
+  MAX_UPLOAD_MB:
+  MAX_IMAGE_SIDE:
+  PREVIEW_SIZE:
+  GEMINI_API_KEY:
+  GEMINI_MODEL_FLASH:
+  GEMINI_MODEL_LITE:
+  GEMINI_TIER:
+  GEMINI_TIMEOUT_SEC:
+  AI_SEGMENTATION:
+  AI_DEPTH:
+  AI_EDIT:
+  AI_UPSCALE:
+  AI_PRIVACY:
+  AI_CUTOUT:
+  AI_MODEL3D:
+  AI_QUALITY:
+  GPU_SERVER_URL:
+  GPU_SERVER_TOKEN:
+  GPU_TIMEOUT_SEC:
+  ALLOW_NONCOMMERCIAL_MODELS:
+  STRUCTURE_SSIM_MIN:
+  STRUCTURE_EDGE_F1_MIN:
+  STRUCTURE_MAX_RETRIES:
+  PRIVACY_BLUR_PERSONS:
+  RATE_LIMIT_PUBLIC_PER_MIN:
+  RATE_LIMIT_LOGIN_PER_MIN:
+  DEFAULT_LOCALE:
+  DEFAULT_TIMEZONE:
+  DEFAULT_TAX_RATE_BP:
+  C2PA_CERT_PATH:
+  C2PA_KEY_PATH:
+  LOG_LEVEL:
+
+x-backend-environment: &backend-environment
+  <<: *backend-settings
+  ENV: production
+  SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env.production, at least 32 characters}
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the managed Postgres connection string}
+  DATA_DIR: /data
+  MODELS_DIR: /data/models
+  STORAGE_BACKEND: s3
+  S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET}
+  S3_REGION: ${S3_REGION:-auto}
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:?Set S3_ENDPOINT_URL}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?Set S3_SECRET_KEY}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://decor.weaveward.com}
+  FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-https://decor.weaveward.com}
+  CORS_ORIGINS: ${CORS_ORIGINS:-https://decor.weaveward.com}
+  JOBS_EAGER: "false"
+  WORKER_IN_PROCESS: "false"
+  LOG_FORMAT: ${LOG_FORMAT:-json}
+
+x-backend: &backend
+  build:
+    context: ./backend
+    args:
+      APP_VERSION:
+  image: ${DECOR_API_IMAGE:-decor-visualizer-api}:${APP_VERSION:?Set APP_VERSION, the Makefile reads it from package.json}
+  restart: unless-stopped
+  stop_grace_period: 30s
+  environment: *backend-environment
+  volumes:
+    - decor-data:/data
+  logging: *logging
+
+services:
+  init-db:
+    <<: *backend
+    restart: "no"
+    command: ["python", "-m", "app.scripts.init_db"]
+    healthcheck:
+      disable: true
+
+  api:
+    <<: *backend
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/api/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.jobs.worker"]
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.9.3
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN from the Cloudflare Tunnel dashboard}
+    depends_on:
+      api:
+        condition: service_started
+    logging: *logging
+
+volumes:
+  decor-data:

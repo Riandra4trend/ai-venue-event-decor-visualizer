@@ -1,5 +1,5 @@
 /**
- * Canonical instant recolor — CPU implementation of ARCHITECTURE §2.12, matching
+ * Canonical instant recolor: CPU implementation of ARCHITECTURE §2.12, matching
  * `backend/app/imaging/recolor.py` (`recolor` / `recolor_many`) within ±2/255.
  *
  * For one layer:

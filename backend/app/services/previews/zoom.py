@@ -62,7 +62,8 @@ def upscale_with_fallback(image: np.ndarray, scale: int) -> tuple[np.ndarray, st
             errors.append(f"{provider.name}: wrong size")
         except Exception as exc:  # noqa: BLE001 - try the next upscaler
             errors.append(f"{provider.name}: {type(exc).__name__}")
-            log.warning("upscaler %s failed: %s", provider.name, exc)
+            log.warning("upscaler %s failed (%s)", provider.name, type(exc).__name__,
+                        exc_info=log.isEnabledFor(logging.DEBUG))
     raise ProviderUnavailable("ai.provider_unavailable", params={"kind": "upscale"}, details={"errors": errors})
 
 

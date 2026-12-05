@@ -1,4 +1,4 @@
-"""tests/synth.py — deterministic synthetic venues and decor items with ground truth (ARCHITECTURE §7)."""
+"""tests/synth.py: deterministic synthetic venues and decor items with ground truth (ARCHITECTURE §7)."""
 
 from __future__ import annotations
 

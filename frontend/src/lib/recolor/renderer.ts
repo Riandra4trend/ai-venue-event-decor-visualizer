@@ -1,5 +1,5 @@
 /**
- * RecolorRenderer — real-time zone recolor (DV-FR-25 instant recolor, DV-FR-43 live camera recolor).
+ * RecolorRenderer: real-time zone recolor (DV-FR-25 instant recolor, DV-FR-43 live camera recolor).
  *
  * WebGL2 path: the photo/video frame and one R8 mask texture per zone are uploaded once; changing a color
  * or strength only updates uniforms, so a 2048-px frame re-renders in ~1–2 ms on the GPU. Up to 8 zones
@@ -22,6 +22,7 @@
  *   r.render();
  *   const blob = await r.toBlob('image/jpeg', 0.92);
  */
+import { LOG_EVENT, LOG_THROTTLE_MS, logger } from '@/lib/logger';
 import {
   computeZoneStats,
   createImageDataLike,
@@ -233,7 +234,7 @@ export class RecolorRenderer {
       this.options.onStateChange?.('webgl2');
       if (this.source) this.render();
     } catch (err) {
-      console.error('[recolor] failed to restore WebGL context', err);
+      logger.error(LOG_EVENT.RECOLOR_CONTEXT_RESTORE_FAILED, { err });
     }
   };
 
@@ -285,7 +286,7 @@ export class RecolorRenderer {
         this.canvas.addEventListener('webglcontextlost', this.onLost, false);
         this.canvas.addEventListener('webglcontextrestored', this.onRestored, false);
       } catch (err) {
-        console.warn('[recolor] WebGL2 initialisation failed, using the CPU path', err);
+        logger.warn(LOG_EVENT.RECOLOR_WEBGL_INIT_FAILED, { err }, { throttleMs: LOG_THROTTLE_MS });
         if (this.ownsCanvas) this.gl.getExtension('WEBGL_lose_context')?.loseContext();
         this.gl = null;
         this.res = null;
@@ -627,7 +628,7 @@ export class RecolorRenderer {
     try {
       frame = rasterize(this.source as RecolorImageSource, small.width, small.height);
     } catch (err) {
-      console.warn('[recolor] cannot sample the video frame for statistics', err);
+      logger.warn(LOG_EVENT.RECOLOR_VIDEO_SAMPLE_FAILED, { err }, { throttleMs: LOG_THROTTLE_MS });
       return;
     }
     for (const z of zones) {

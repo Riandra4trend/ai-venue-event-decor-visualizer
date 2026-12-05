@@ -6,10 +6,13 @@ Raise :class:`AppError` (or a subclass) anywhere in request handling::
     raise Conflict("scene.revision_conflict", details={"scene": scene_out.model_dump(mode="json")})
     raise PayloadTooLarge("payload_too_large", params={"max_mb": 25})
 
-Every error response has the body ``{"error": {"code", "message", "details"}}`` where ``message`` is
-``t(message_key or code, request_locale, **params)``. Request validation errors become 422
-``validation_error`` with ``details=[{loc, msg, type}]``; anything unhandled becomes a 500
-``internal_error`` whose details are logged (with the request id) but never returned.
+Every error response has the body ``{"error": {"code", "message", "details", "request_id"}}`` where
+``message`` is ``t(message_key or code, request_locale, **params)`` and ``request_id`` matches the
+``X-Request-ID`` response header. Request validation errors become 422 ``validation_error`` with
+``details=[{loc, msg, type}]`` (``msg`` localized from the Pydantic ``type``); anything unhandled becomes a
+500 ``internal_error`` whose details are logged (with the request id) but never returned. For 5xx
+application errors only :data:`PUBLIC_5XX_DETAIL_KEYS` reach the client (see :func:`public_details`); the
+full details are logged.
 """
 
 from __future__ import annotations
@@ -23,9 +26,19 @@ from fastapi.exceptions import RequestValidationError, WebSocketRequestValidatio
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.access_log import route_template
 from app.core.i18n import has_message, match_locale, normalize_locale, parse_accept_language, t
+from app.core.logging import get_request_id
+from app.core.validation_messages import localized_details
 
 log = logging.getLogger("app.errors")
+
+EVENT_APP_ERROR = "http.app_error"
+EVENT_UNHANDLED_ERROR = "http.unhandled_error"
+#: Detail keys of 5xx errors that are safe for clients (provider names with reason codes, the AI
+#: capability, the model id). Everything else (internal paths, provider bodies, exception text, setting
+#: names) is logged only.
+PUBLIC_5XX_DETAIL_KEYS: frozenset[str] = frozenset({"kind", "providers", "model"})
 
 
 class AppError(Exception):
@@ -143,9 +156,19 @@ def request_locale(request: Request) -> str:
     return loc or normalize_locale(None)
 
 
-def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
+def error_body(code: str, message: str, details: Any = None, request_id: str | None = None) -> dict[str, Any]:
     """The standard error envelope."""
-    return {"error": {"code": code, "message": message, "details": details}}
+    return {"error": {"code": code, "message": message, "details": details, "request_id": request_id}}
+
+
+def public_details(exc: AppError) -> Any:
+    """``exc.details`` as clients may see them: unchanged below 500, reduced to the allowed keys above."""
+    if exc.status < 500 or exc.details is None:
+        return exc.details
+    if not isinstance(exc.details, dict):
+        return None
+    allowed = {key: value for key, value in exc.details.items() if key in PUBLIC_5XX_DETAIL_KEYS}
+    return allowed or None
 
 
 def error_response(
@@ -156,7 +179,7 @@ def error_response(
     message = t(message_key or code, request_locale(request), **(params or {}))
     return JSONResponse(
         status_code=status,
-        content=jsonable_encoder(error_body(code, message, details)),
+        content=jsonable_encoder(error_body(code, message, details, get_request_id())),
         headers=headers,
     )
 
@@ -178,22 +201,27 @@ _HTTP_CODES: dict[int, str] = {
 }
 
 
-def _validation_details(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    details = []
-    for err in errors:
-        loc = [part if isinstance(part, (int, str)) else str(part) for part in err.get("loc", ())]
-        details.append({"loc": loc, "msg": str(err.get("msg", "")), "type": str(err.get("type", ""))})
-    return details
+def log_server_error(exc: AppError, method: str, route: str) -> None:
+    """One warning per 5xx application error with its full (redacted) details."""
+    log.warning(
+        "AppError %s (%s) on %s %s details=%s",
+        exc.code,
+        exc.status,
+        method,
+        route,
+        exc.details,
+        extra={"event": EVENT_APP_ERROR, "code": exc.code, "status": exc.status},
+    )
 
 
 async def _app_error_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
     locale = request_locale(request)
     if exc.status >= 500:
-        log.warning("AppError %s (%s) on %s %s", exc.code, exc.status, request.method, request.url.path)
+        log_server_error(exc, request.method, route_template(request.scope))
     return JSONResponse(
         status_code=exc.status,
-        content=jsonable_encoder(error_body(exc.code, exc.message(locale), exc.details)),
+        content=jsonable_encoder(error_body(exc.code, exc.message(locale), public_details(exc), get_request_id())),
         headers=exc.headers or None,
     )
 
@@ -201,12 +229,9 @@ async def _app_error_handler(request: Request, exc: Exception) -> JSONResponse:
 async def _validation_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     locale = request_locale(request)
-    return JSONResponse(
-        status_code=422,
-        content=jsonable_encoder(
-            error_body("validation_error", t("validation_error", locale), _validation_details(list(exc.errors())))
-        ),
-    )
+    details = localized_details(list(exc.errors()), locale)
+    body = error_body("validation_error", t("validation_error", locale), details, get_request_id())
+    return JSONResponse(status_code=422, content=jsonable_encoder(body))
 
 
 async def _http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -219,6 +244,10 @@ async def _http_exception_handler(request: Request, exc: Exception) -> JSONRespo
         code, details = detail, None
     else:
         details = detail if (detail is not None and not isinstance(detail, str)) else None
+    if exc.status_code >= 500 and detail is not None:
+        log.warning("HTTP %s on %s %s detail=%s", exc.status_code, request.method, route_template(request.scope),
+                    detail, extra={"event": EVENT_APP_ERROR, "code": code, "status": exc.status_code})
+        details = None
     params: dict[str, Any] = {"status": exc.status_code}
     if exc.status_code == 413:
         from app.core.config import get_settings
@@ -227,17 +256,23 @@ async def _http_exception_handler(request: Request, exc: Exception) -> JSONRespo
     message = t(code, locale, **params)
     return JSONResponse(
         status_code=exc.status_code,
-        content=jsonable_encoder(error_body(code, message, details)),
+        content=jsonable_encoder(error_body(code, message, details, get_request_id())),
         headers=getattr(exc, "headers", None),
     )
 
 
 async def _unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
     # Normally the request-context middleware renders 500s; this is the safety net for apps without it.
-    log.error("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    log.error(
+        "Unhandled error on %s %s",
+        request.method,
+        route_template(request.scope),
+        exc_info=exc,
+        extra={"event": EVENT_UNHANDLED_ERROR},
+    )
     return JSONResponse(
         status_code=500,
-        content=error_body("internal_error", t("internal_error", request_locale(request)), None),
+        content=error_body("internal_error", t("internal_error", request_locale(request)), None, get_request_id()),
     )
 
 
@@ -266,5 +301,7 @@ __all__ = [
     "error_body",
     "error_response",
     "install_error_handlers",
+    "log_server_error",
+    "public_details",
     "request_locale",
 ]

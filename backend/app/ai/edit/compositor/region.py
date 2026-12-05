@@ -3,13 +3,13 @@
 The instruction is interpreted by :func:`app.ai.edit.common.parse_instruction` (EN/ID keywords) and
 rendered strictly inside the brushed region (the canvas ``limit`` is the region grown by ~1 %):
 
-* ``recolor`` — "make the carpet white", "jadikan karpet putih": canonical recolor of the region;
-* ``arch`` — "add a red rose arch here", "tambahkan gapura bunga mawar merah": a catalog arch of a
+* ``recolor``: "make the carpet white", "jadikan karpet putih": canonical recolor of the region;
+* ``arch``: "add a red rose arch here", "tambahkan gapura bunga mawar merah": a catalog arch of a
   matching color when one is among the references, else a procedural floral arch fitted to the region;
-* ``flowers`` — "more flowers here", "lebih banyak bunga": dense florals covering the region;
-* ``stand`` — flower stand(s) standing at the bottom of the region;
-* ``drape`` — fabric with folds (tirai/kain); ``lights`` — fairy lights and a warm glow (lampu);
-* ``remove`` — "remove …", "hapus/buang …": ``cv2.inpaint`` (downscaled for larger regions) with grain.
+* ``flowers``: "more flowers here", "lebih banyak bunga": dense florals covering the region;
+* ``stand``: flower stand(s) standing at the bottom of the region;
+* ``drape``: fabric with folds (tirai/kain); ``lights``: fairy lights and a warm glow (lampu);
+* ``remove``: "remove …", "hapus/buang …": ``cv2.inpaint`` (downscaled for larger regions) with grain.
 """
 
 from __future__ import annotations

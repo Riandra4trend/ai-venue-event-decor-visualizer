@@ -1,11 +1,12 @@
 /**
- * API error model. Every failed request — backend error envelope, FastAPI default `{detail}`, proxy HTML
- * pages, network failures and timeouts — is normalized into one `ApiError`:
+ * API error model. Every failed request (backend error envelope, FastAPI default `{detail}`, proxy HTML
+ * pages, network failures and timeouts) is normalized into one `ApiError`:
  *
  *   { status, code, message, details, requestId, retryAfter }
  *
- * - Backend envelope (§2.5): `{"error": {"code": "venue.not_found", "message": "<localized>", "details": …}}`.
- *   The server message is already localized via Accept-Language and is used as-is.
+ * - Backend envelope (§2.5): `{"error": {"code": "venue.not_found", "message": "<localized>", "details": …,
+ *   "request_id": …}}`. The server message is already localized via Accept-Language and is used as-is; the
+ *   request id comes from the `X-Request-ID` header, else from the envelope.
  * - Anything else gets a stable code (`not_found`, `rate_limited`, `network_error`, …) and a message
  *   localized on the client (`common:errors.*`).
  * - `status` is 0 for failures without an HTTP response (network, timeout).
@@ -45,7 +46,7 @@ const STATUS_CODES: Record<number, string> = {
   429: 'rate_limited',
   500: 'internal_error',
   502: 'bad_gateway',
-  503: 'unavailable',
+  503: 'service_unavailable',
   504: 'gateway_timeout',
 };
 
@@ -56,13 +57,16 @@ export function fallbackMessageKey(status: number, code?: string): string {
   if (code === 'aborted') return 'errors.aborted';
   if (code === 'bad_response') return 'errors.badResponse';
   switch (status) {
+    case 400:
+      return 'errors.badRequest';
     case 401:
       return 'errors.unauthorized';
     case 403:
       return 'errors.forbidden';
     case 404:
-    case 410:
       return 'errors.notFound';
+    case 410:
+      return 'errors.gone';
     case 409:
       return 'errors.conflict';
     case 413:
@@ -203,6 +207,7 @@ export function normalizeErrorBody(
   let code: string | undefined;
   let message: string | undefined;
   let details: unknown = null;
+  let bodyRequestId: string | null = null;
 
   if (body && typeof body === 'object' && !Array.isArray(body)) {
     const obj = body as Record<string, unknown>;
@@ -211,6 +216,7 @@ export function normalizeErrorBody(
       const e = env as Record<string, unknown>;
       if (typeof e.code === 'string' && e.code) code = e.code;
       if (typeof e.message === 'string' && e.message.trim()) message = e.message;
+      if (typeof e.request_id === 'string' && e.request_id) bodyRequestId = e.request_id;
       details = e.details ?? null;
     } else if (typeof env === 'string' && env.trim()) {
       code = env;
@@ -234,7 +240,7 @@ export function normalizeErrorBody(
     code,
     message: message ?? localizedFallback(status, code),
     details,
-    requestId: meta.requestId ?? null,
+    requestId: meta.requestId ?? bodyRequestId,
     retryAfter: meta.retryAfter ?? null,
   });
 }
@@ -265,8 +271,11 @@ export async function errorFromResponse(response: Response): Promise<ApiError> {
   });
 }
 
+const isOffline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
+
 export function networkError(cause?: unknown): ApiError {
-  return new ApiError({ status: 0, code: 'network_error', cause });
+  const message = isOffline() ? i18n.t('errors.offline', { ns: 'common' }) : undefined;
+  return new ApiError({ status: 0, code: 'network_error', message, cause });
 }
 
 export function timeoutError(cause?: unknown): ApiError {
@@ -278,7 +287,7 @@ export function badResponseError(status: number, cause?: unknown): ApiError {
 }
 
 /**
- * Converts any thrown value into an ApiError (aborts stay aborts — check `isAbortError` first).
+ * Converts any thrown value into an ApiError (aborts stay aborts, so check `isAbortError` first).
  */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
@@ -303,3 +312,6 @@ export function getErrorMessage(error: unknown): string {
   if (isAbortError(error)) return i18n.t('errors.aborted', { ns: 'common' });
   return i18n.t('errors.generic', { ns: 'common' });
 }
+
+export const serverErrorReference = (error: unknown): string | null =>
+  error instanceof ApiError && error.isServerError ? error.requestId : null;

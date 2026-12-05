@@ -323,8 +323,10 @@ def _copy_sqlite(src: Path, dst: Path) -> None:
 
 @pytest.fixture(autouse=True)
 def _isolated_state(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """Per-test database copy + storage directory; resets settings, engines, storage and rate limits."""
+    """Per-test database copy + storage directory; resets settings, engines, storage, rate limits and log
+    throttles (so every test sees the first occurrence of a throttled warning)."""
     from app.core.config import reset_settings
+    from app.core.log_throttle import reset_log_throttles
     from app.core.ratelimit import reset_rate_limits
     from app.db.session import reset_engine
     from app.storage import reset_storage
@@ -338,6 +340,7 @@ def _isolated_state(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch:
     reset_engine()
     reset_storage()
     reset_rate_limits()
+    reset_log_throttles()
     yield
     reset_engine()
     reset_storage()

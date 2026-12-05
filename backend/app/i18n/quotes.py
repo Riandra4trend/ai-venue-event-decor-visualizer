@@ -139,7 +139,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "id": "Opsi ini belum memiliki item katalog: tempatkan item atau tautkan item katalog di brief.",
     },
     # ------------------------------------------------------------------------------------------
-    # BOM formulas (basis.formula) — numbers are pre-formatted per language
+    # BOM formulas (basis.formula): numbers are pre-formatted per language
     # ------------------------------------------------------------------------------------------
     "bom.formula.per_placement": {
         "en": "Placed {count}× in the design = {result} {unit}",

@@ -44,7 +44,25 @@ def test_documented_defaults(tmp_path, monkeypatch):
     assert s.PRIVACY_BLUR_PERSONS is True
     assert (s.RATE_LIMIT_PUBLIC_PER_MIN, s.RATE_LIMIT_LOGIN_PER_MIN) == (120, 10)
     assert (s.DEFAULT_LOCALE, s.DEFAULT_TIMEZONE, s.DEFAULT_TAX_RATE_BP) == ("id", "Asia/Jakarta", 1100)
-    assert (s.C2PA_CERT_PATH, s.C2PA_KEY_PATH, s.LOG_LEVEL) == ("", "", "INFO")
+    assert (s.C2PA_CERT_PATH, s.C2PA_KEY_PATH, s.LOG_LEVEL, s.LOG_FORMAT) == ("", "", "DEBUG", "text")
+    assert s.TRUSTED_PROXY_IPS == []
+
+
+def test_logging_defaults_follow_the_environment(tmp_path, monkeypatch):
+    monkeypatch.delenv("LOG_LEVEL", raising=False)
+    monkeypatch.delenv("LOG_FORMAT", raising=False)
+    production = _settings(tmp_path, ENV="production", SECRET_KEY="x" * 40)
+    assert (production.LOG_LEVEL, production.LOG_FORMAT) == ("INFO", "json")
+    test_env = _settings(tmp_path, ENV="test")
+    assert (test_env.LOG_LEVEL, test_env.LOG_FORMAT) == ("DEBUG", "text")
+    explicit = _settings(tmp_path, ENV="production", SECRET_KEY="x" * 40, LOG_LEVEL="warning", LOG_FORMAT=" TEXT ")
+    assert (explicit.LOG_LEVEL, explicit.LOG_FORMAT) == ("WARNING", "text")
+
+
+def test_trusted_proxy_ips_accept_addresses_ranges_and_any(tmp_path):
+    s = _settings(tmp_path, TRUSTED_PROXY_IPS="127.0.0.1, 172.16.0.0/12 ,::1")
+    assert s.TRUSTED_PROXY_IPS == ["127.0.0.1", "172.16.0.0/12", "::1"]
+    assert _settings(tmp_path, TRUSTED_PROXY_IPS='["*"]').TRUSTED_PROXY_IPS == ["*"]
 
 
 def test_env_example_documents_every_setting():
@@ -155,6 +173,9 @@ def test_concurrent_secret_generation_converges(tmp_path):
         {"STORAGE_BACKEND": "ftp"},
         {"DEFAULT_TIMEZONE": "Mars/Base"},
         {"LOG_LEVEL": "LOUD"},
+        {"LOG_FORMAT": "xml"},
+        {"TRUSTED_PROXY_IPS": "cloudflare"},
+        {"TRUSTED_PROXY_IPS": "10.0.0.0/33"},
         {"WORKER_CONCURRENCY": 0},
         {"DEFAULT_TAX_RATE_BP": 20000},
         {"STRUCTURE_SSIM_MIN": 1.5},

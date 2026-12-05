@@ -200,7 +200,7 @@ class SharePreviewOut(BaseModel):
     image_id: str
     url: str
     thumb_url: str
-    mode: GenerationMode = Field(description="inspiration previews must be marked 'Inspiration — not from catalog'")
+    mode: GenerationMode = Field(description="inspiration previews are marked as inspiration (not from the catalog)")
     is_ai_preview: Literal[True] = True
     width: int | None = None
     height: int | None = None

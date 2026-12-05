@@ -32,7 +32,7 @@ export function Stepper({ steps, current, completed, onStepClick, orientation = 
     <nav aria-label={t('stepper.label')} className={className}>
       <p className={cn('mb-2 text-sm font-medium text-fg-muted', orientation === 'horizontal' && 'sm:hidden')}>
         {t('stepper.step', { current: safeCurrent + 1, total: steps.length })}
-        {steps[safeCurrent] && <span className="text-fg"> — {steps[safeCurrent]!.label}</span>}
+        {steps[safeCurrent] && <span className="text-fg">: {steps[safeCurrent]!.label}</span>}
       </p>
       <ol
         className={cn(

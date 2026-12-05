@@ -55,7 +55,7 @@ def _prd(parsed, key, b) -> None:
     assert primary(b) == "#B3001B" and b.palette[0].name == "Merah"
     assert flower(b, "rose").density == "high" and flower(b, "rose").color_hex == "#B3001B"
     assert b.adat == "jawa" and "modern" in b.style_tags and "javanese" in b.style_tags
-    assert b.title == "Adat Jawa — Merah Modern"
+    assert b.title == "Adat Jawa: Merah Modern"
     assert elements(b, "pelaminan", "backdrop")[0]["style"] == "carved_gebyok"
     assert {"type": "rose", "color_hex": "#B3001B", "density": "high"} in elements(b, "pelaminan", "flowers")
     assert any(c.name == "Cokelat sogan" and c.role == "secondary" for c in b.palette)
@@ -118,7 +118,7 @@ def _minang(parsed, key, b) -> None:
 def _batak(parsed, key, b) -> None:
     assert key == "adat_batak" and b.adat == "batak" and "ulos" in b.materials
     assert near(primary(b), "#B3001B") and any(c.role == "secondary" and near(c.hex, "#111111") for c in b.palette)
-    assert b.title == "Adat Batak — Merah"
+    assert b.title == "Adat Batak: Merah"
 
 
 def _bali(parsed, key, b) -> None:

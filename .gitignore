@@ -1,6 +1,7 @@
 # Private source publication: local secrets, generated files and runtime data
 .env*
 !.env.example
+!.env.production.example
 !.env.template
 .dev.vars*
 !.dev.vars.example
@@ -22,7 +23,8 @@ __pycache__/
 .wrangler/
 .artifacts/
 .data/
-.claude/
+.claude/worktrees/
+.claude/settings.local.json
 .codex/
 dist/
 build/

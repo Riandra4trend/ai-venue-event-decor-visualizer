@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import {
   ApiError,
@@ -11,6 +11,7 @@ import {
   networkError,
   normalizeErrorBody,
   parseRetryAfter,
+  serverErrorReference,
   timeoutError,
   toApiError,
 } from './errors';
@@ -33,6 +34,12 @@ describe('normalizeErrorBody', () => {
     expect(err.details).toEqual({ id: 'x' });
     expect(err.requestId).toBe('req-1');
     expect(err.isNotFound).toBe(true);
+  });
+
+  it('takes the request id from the envelope when the header is missing', () => {
+    const body = { error: { code: 'internal_error', message: 'x', details: null, request_id: 'body-1' } };
+    expect(normalizeErrorBody(500, body).requestId).toBe('body-1');
+    expect(normalizeErrorBody(500, body, { requestId: 'hdr-1' }).requestId).toBe('hdr-1');
   });
 
   it('falls back to a localized message when the envelope message is empty', () => {
@@ -91,6 +98,14 @@ describe('normalizeErrorBody', () => {
     expect(timeoutError().code).toBe('timeout');
     expect(timeoutError().isTimeout).toBe(true);
   });
+
+  it('tells offline apart from an unreachable server', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const offline = networkError();
+    expect(offline.code).toBe('network_error');
+    expect(offline.isNetworkError).toBe(true);
+    expect(offline.message).toBe('You are offline. Check your internet connection and try again.');
+  });
 });
 
 describe('errorFromResponse', () => {
@@ -110,7 +125,7 @@ describe('errorFromResponse', () => {
 
   it('survives invalid JSON and empty bodies', async () => {
     expect((await errorFromResponse(fakeResponse(500, '{oops', { 'content-type': 'application/json' }))).code).toBe('internal_error');
-    expect((await errorFromResponse(fakeResponse(503, ''))).code).toBe('unavailable');
+    expect((await errorFromResponse(fakeResponse(503, ''))).code).toBe('service_unavailable');
   });
 });
 
@@ -148,7 +163,16 @@ describe('helpers', () => {
     expect(fallbackMessageKey(413)).toBe('errors.payloadTooLarge');
     expect(fallbackMessageKey(415)).toBe('errors.unsupportedMedia');
     expect(fallbackMessageKey(500)).toBe('errors.server');
-    expect(fallbackMessageKey(400)).toBe('errors.generic');
+    expect(fallbackMessageKey(400)).toBe('errors.badRequest');
+    expect(fallbackMessageKey(410)).toBe('errors.gone');
+    expect(fallbackMessageKey(418)).toBe('errors.generic');
+  });
+
+  it('exposes the request id only for server errors', () => {
+    expect(serverErrorReference(new ApiError({ status: 503, code: 'service_unavailable', requestId: 'req-9' }))).toBe('req-9');
+    expect(serverErrorReference(new ApiError({ status: 500, code: 'internal_error' }))).toBeNull();
+    expect(serverErrorReference(new ApiError({ status: 404, code: 'not_found', requestId: 'req-4' }))).toBeNull();
+    expect(serverErrorReference(new Error('boom'))).toBeNull();
   });
 
   it('extracts field errors from object details too', () => {

@@ -4,7 +4,7 @@
  * `__fixtures__/contract.json` is generated from `backend/app/core/enums.py` + `permissions.py` by
  * `backend/app/scripts/export_contract.py` (the backend test-suite fails when the committed file is stale).
  * When this test fails, update `src/lib/enums.ts`, `src/lib/permissions.ts` or `locales/*\/enums.json`
- * — never the fixture.
+ * (never the fixture).
  */
 import { describe, expect, it } from 'vitest';
 import enLabels from '@/i18n/locales/en/enums.json';

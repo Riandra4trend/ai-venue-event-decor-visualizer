@@ -1,0 +1,10 @@
+{
+	"title": "System status",
+	"status": "Status",
+	"webVersion": "Web version",
+	"apiVersion": "API version",
+	"statusChecking": "Checking…",
+	"statusOk": "All systems are working",
+	"statusDegraded": "Working with limited features",
+	"statusDown": "The service cannot be reached"
+}

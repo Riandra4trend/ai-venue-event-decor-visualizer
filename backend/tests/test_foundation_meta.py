@@ -29,8 +29,11 @@ def test_meta_enums_is_public_and_localized(client):
     assert [v["value"] for v in body["enums"]["ZoneLabel"]] == [m.value for m in ALL_ENUMS["ZoneLabel"]]
 
 
-def test_ai_status_requires_auth_and_degrades_gracefully(client, owner):
+def test_ai_status_requires_auth_and_degrades_gracefully(client, owner, make_member):
     assert client.get(f"{API}/ai/status").status_code == 401
+    designer = make_member("designer")
+    forbidden = client.get(f"{API}/ai/status", headers=designer.headers)
+    assert forbidden.status_code == 403 and forbidden.json()["error"]["details"] == {"missing": ["org.manage"]}
     response = client.get(f"{API}/ai/status", headers=owner.headers)
     assert response.status_code == 200, response.text
     body = response.json()
@@ -57,10 +60,34 @@ def test_ai_status_survives_broken_ai_modules(client, owner, monkeypatch):
 
 
 def test_health(client):
+    from app.core.version import app_version
+
     response = client.get("/api/health")
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] in ("ok", "degraded") and body["db"] == "ok" and body["env"] == "test"
+    assert body["status"] in ("ok", "degraded") and body["db"] == "ok" and body["version"] == app_version()
+    assert set(body) == {"status", "db", "version", "time", "details"}
+    assert "env" not in body and "router_import_errors" not in body["details"]
+
+
+def test_health_hides_failed_module_names(client, monkeypatch):
+    monkeypatch.setattr(client.app.state, "router_import_errors", {"app.api.routers.venues": "ImportError: x"})
+    body = client.get("/api/health").json()
+    assert body["status"] == "degraded"
+    assert "venues" not in str(body) and "ImportError" not in str(body)
+
+
+def test_liveness_needs_no_database(client, monkeypatch):
+    import app.api.routers.health as health_module
+    from app.core.version import app_version
+
+    def boom() -> bool:
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(health_module, "ping_db", boom)
+    response = client.get("/api/healthz")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "version": app_version()}
 
 
 def test_health_reports_database_failure(client, monkeypatch):
@@ -73,6 +100,7 @@ def test_health_reports_database_failure(client, monkeypatch):
     response = client.get("/api/health")
     assert response.status_code == 503
     assert response.json()["status"] == "error" and response.json()["db"] == "error"
+    assert "db down" not in response.text
 
 
 def test_include_routers_prefixes_and_import_errors(monkeypatch):
@@ -118,7 +146,7 @@ def test_operation_ids_are_function_names_and_unique(app):
     ops = {op["operationId"] for path in spec["paths"].values() for op in path.values()}
     assert {"register", "login", "refresh", "logout", "get_me", "update_me", "get_org", "update_org",
             "org_directory", "list_members", "add_member", "update_member", "remove_member", "get_job_status",
-            "cancel_job_endpoint", "get_enums", "get_ai_status", "health", "get_file"} <= ops
+            "cancel_job_endpoint", "get_enums", "get_ai_status", "health", "liveness", "get_file"} <= ops
     assert "/api/health" in spec["paths"] and "/files/{key}" in spec["paths"]
     assert spec["paths"]["/api/v1/auth/me"]["get"]["security"]
 

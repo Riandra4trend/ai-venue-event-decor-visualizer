@@ -106,7 +106,7 @@ def source(db, owner, jpeg_bytes):
 
 
 def _save(client, actor, scene_id, **body):
-    payload = {"name": "Red romance — Ballroom Melati", "description": "Merah",
+    payload = {"name": "Red romance: Ballroom Melati", "description": "Merah",
                "tags": ["merah", "ballroom", "merah"]}
     payload.update(body)
     response = client.post(f"{API}/scenes/{scene_id}/save-as-template", json=payload, headers=actor.headers)
@@ -116,7 +116,7 @@ def _save(client, actor, scene_id, **body):
 
 def test_save_as_template_data(client, owner, source):
     body = _save(client, owner, source["scene"].id)
-    assert body["name"] == "Red romance — Ballroom Melati" and body["tags"] == ["merah", "ballroom"]
+    assert body["name"] == "Red romance: Ballroom Melati" and body["tags"] == ["merah", "ballroom"]
     assert body["item_count"] == 4 and body["venue3d_item_count"] == 2 and body["photo_item_count"] == 2
     assert body["palette"] == ["#B3001B", "#FFFFFF"] and body["lighting_preset"] == "day"
     assert body["source_scene_id"] == source["scene"].id and body["source_venue"]["dimensions"]["width_m"] == 30.0

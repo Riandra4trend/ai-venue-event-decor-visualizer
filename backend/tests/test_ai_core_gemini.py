@@ -1,4 +1,4 @@
-"""app.ai.gemini.client — JSON mode, function calling, retries, privacy guard (ARCHITECTURE §2.11).
+"""app.ai.gemini.client: JSON mode, function calling, retries, privacy guard (ARCHITECTURE §2.11).
 
 The google-genai SDK client is replaced by a scripted fake (``client_factory``); responses are real
 ``google.genai.types`` objects. No network access.

@@ -11,12 +11,14 @@
     "dev": "node node_modules/vite/bin/vite.js",
     "build": "node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit && node node_modules/vite/bin/vite.js build",
     "preview": "node node_modules/vite/bin/vite.js preview",
-    "typecheck": "node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit && node node_modules/typescript/bin/tsc -p tsconfig.node.json --noEmit",
+    "typecheck": "node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit && node node_modules/typescript/bin/tsc -p tsconfig.node.json --noEmit && node node_modules/typescript/bin/tsc -p tsconfig.worker.json --noEmit",
     "test": "node node_modules/vitest/vitest.mjs run",
     "test:watch": "node node_modules/vitest/vitest.mjs",
     "gen:api": "node node_modules/openapi-typescript/bin/cli.js ../docs/openapi.json -o src/api/openapi.gen.d.ts",
     "check:api": "node scripts/check-api.mjs",
-    "check:webgl": "node scripts/check-webgl.mjs"
+    "check:webgl": "node scripts/check-webgl.mjs",
+    "dev:worker": "node node_modules/wrangler/bin/wrangler.js dev",
+    "deploy": "npm run build && node scripts/deploy.mjs"
   },
   "dependencies": {
     "@google/model-viewer": "^4.3.1",
@@ -48,6 +50,7 @@
     "tailwindcss": "^4.3.3",
     "typescript": "~5.9.3",
     "vite": "^8.3.2",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "wrangler": "4.149.0"
   }
 }

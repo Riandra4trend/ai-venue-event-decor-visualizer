@@ -1,15 +1,15 @@
 """CPU face / person detectors shared by the privacy providers (ARCHITECTURE §5.10).
 
-* **Haar** — OpenCV 5's wheel no longer ships the cascade XMLs, so the three classic cascades
+* **Haar**: OpenCV 5's wheel no longer ships the cascade XMLs, so the three classic cascades
   (``frontalface_default``, ``frontalface_alt2``, ``profileface``; Intel BSD-style license, notice kept
   inside each file) are bundled gzipped in ``app/ai/privacy/cascades/``. ``MODELS_DIR/haarcascades`` and
   ``cv2.data.haarcascades`` are searched first, so newer files can be dropped in. The profile cascade only
   finds faces turned one way, so it also runs on the mirrored image. Detections of all passes are grouped
   and accepted by an ensemble rule calibrated on real faces vs. face-like venue textures (see
   :func:`detect_faces_haar`).
-* **YuNet** — ``cv2.FaceDetectorYN`` with ``MODELS_DIR/face_detection_yunet_2023mar.onnx`` (optional;
+* **YuNet**: ``cv2.FaceDetectorYN`` with ``MODELS_DIR/face_detection_yunet_2023mar.onnx`` (optional;
   ``python -m app.scripts.download_models``). Loaded from memory (no path-encoding issues).
-* **HOG** — OpenCV's default people detector on a copy whose long side is ≤ 800 px. Venue photos are
+* **HOG**: OpenCV's default people detector on a copy whose long side is ≤ 800 px. Venue photos are
   full of person-shaped structure (aisle runners narrowing into the distance, chair spindles, pillars)
   that the linear HOG model scores up to ~1.7, so a person box is only accepted
   (:func:`corroborate_persons`) when the detector is confident (SVM weight ≥ :data:`HOG_STRONG_WEIGHT`)
@@ -35,8 +35,10 @@ import numpy as np
 
 from app.ai.base import Detection
 from app.core.config import get_settings
+from app.core.log_throttle import LogThrottle, log_throttled
 
 log = logging.getLogger(__name__)
+_FALLBACKS = LogThrottle(300.0)
 
 __all__ = [
     "CASCADE_FILES",
@@ -50,6 +52,7 @@ __all__ = [
     "find_cascade",
     "haar_available",
     "hog_score",
+    "log_yunet_fallback",
     "merge_detections",
     "quiet_opencv",
     "yunet_model_path",
@@ -191,6 +194,12 @@ def merge_detections(dets: Iterable[Detection], iou: float = 0.3, ios: float = 0
 # ---------------------------------------------------------------------------------------------
 # Haar cascades
 # ---------------------------------------------------------------------------------------------
+def log_yunet_fallback(exc: BaseException) -> None:
+    """YuNet failed on an image: say so (throttled) before the caller falls back to the Haar cascades."""
+    log_throttled(log, _FALLBACKS, f"yunet:{type(exc).__name__}", logging.WARNING,
+                  "YuNet face detection failed (%s); using the Haar cascades", type(exc).__name__, exc_info=True)
+
+
 def _cascade_dirs() -> list[Path]:
     dirs: list[Path] = []
     try:
@@ -242,7 +251,8 @@ def _load_cascade(name: str) -> cv2.CascadeClassifier | None:
             raise ValueError("empty cascade")
         return clf
     except Exception as exc:  # noqa: BLE001
-        log.warning("cannot load Haar cascade %s from %s: %s", name, path, exc)
+        log.warning("cannot load Haar cascade %s from %s (%s)", name, path, type(exc).__name__,
+                    exc_info=log.isEnabledFor(logging.DEBUG))
         return None
 
 
@@ -263,7 +273,7 @@ def haar_available() -> tuple[bool, str]:
     try:
         cascades = _cascades()
     except Exception as exc:  # noqa: BLE001
-        return False, f"cascade loading failed: {exc}"
+        return False, f"cascade loading failed: {type(exc).__name__}"
     if "frontal_default" in cascades or "frontal_alt2" in cascades:
         return True, f"cascades: {', '.join(sorted(cascades))}"
     return False, "no Haar face cascade found"

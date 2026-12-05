@@ -1,4 +1,4 @@
-"""app.imaging.geometry — single-view ground-plane camera model (ARCHITECTURE §2.12, DV-FR-12)."""
+"""app.imaging.geometry: single-view ground-plane camera model (ARCHITECTURE §2.12, DV-FR-12)."""
 
 from __future__ import annotations
 

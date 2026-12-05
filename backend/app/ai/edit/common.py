@@ -3,8 +3,8 @@
 Everything here is deterministic, dependency-light (numpy only) and used by the preview pipeline
 (``app.services.previews``) as well as by every edit provider:
 
-* :func:`normalize_brief` parses a design brief (ARCHITECTURE §4.8) **defensively** — unknown keys are
-  dropped, invalid values replaced by defaults — and :func:`apply_overrides` layers scene data /
+* :func:`normalize_brief` parses a design brief (ARCHITECTURE §4.8) **defensively** (unknown keys are
+  dropped, invalid values replaced by defaults) and :func:`apply_overrides` layers scene data /
   request overrides (palette, elements, lighting preset) on top.
 * :func:`zone_match_rank` / :func:`labels_for_key` map brief zone keys (``ZoneLabel`` values or area names
   such as ``tables``, ``photo_booth``, Indonesian ``meja``/``plafon``…) to photo zones.

@@ -6,6 +6,7 @@
  * one broken feature cannot take the whole app down. Routes are sorted deterministically (static before
  * dynamic segments, then alphabetically); nav items by `order`, then path.
  */
+import { LOG_EVENT, logger } from '@/lib/logger';
 import { isPermission } from '@/lib/permissions';
 import type { FeatureModule, FeatureRoute, NavItem, RegisteredRoute } from './types';
 
@@ -22,7 +23,7 @@ export function featureNameFromPath(file: string): string {
   return m?.[1] ?? file;
 }
 
-/** Function components, classes, and React exotic objects (lazy, memo, forwardRef — e.g. lucide icons). */
+/** Function components, classes, and React exotic objects (lazy, memo, forwardRef, e.g. lucide icons). */
 export function isComponentLike(value: unknown): boolean {
   if (typeof value === 'function') return true;
   return !!value && typeof value === 'object' && '$$typeof' in (value as Record<string, unknown>);
@@ -136,7 +137,7 @@ export function buildRegistry(modules: Record<string, unknown>): Registry {
       const path = normalizePath(r.path);
       const owner = owners.get(path);
       if (owner) {
-        errors.push(`[${feature}] duplicate path "${path}" (already defined by "${owner}") — skipped`);
+        errors.push(`[${feature}] duplicate path "${path}" skipped, already defined by "${owner}"`);
         return;
       }
       owners.set(path, feature);
@@ -167,7 +168,7 @@ const modules = import.meta.glob('../features/*/routes.tsx', { eager: true });
 export const registry: Registry = buildRegistry(modules);
 
 if (registry.errors.length && import.meta.env.MODE !== 'test') {
-  console.error(`[featureRegistry] ${registry.errors.length} problem(s):\n${registry.errors.join('\n')}`);
+  logger.error(LOG_EVENT.FEATURE_REGISTRY_INVALID, { problems: registry.errors });
 }
 
 export const featureRoutes = registry.routes;

@@ -1,9 +1,9 @@
-"""S3-compatible storage backend (optional).
+"""S3-compatible storage backend (Cloudflare R2, DigitalOcean Spaces, AWS S3, MinIO).
 
-``boto3`` is **not** a default dependency; it is imported lazily when the backend is constructed and a
-clear ``ProviderUnavailable("storage.unavailable")`` (503) is raised when it is missing. Objects are
-served through the same signed ``/files/{key}`` proxy as local storage, so URLs and authorisation are
-identical for both backends.
+``boto3`` is imported lazily when the backend is constructed; a missing bucket setting or a missing
+``boto3`` raises ``ProviderUnavailable("storage.unavailable")`` (503). The client only sees the generic
+message, the cause is logged. Objects are served through the same signed ``/files/{key}`` proxy as local
+storage, so URLs and authorisation are identical for both backends.
 """
 
 from __future__ import annotations
@@ -35,7 +35,8 @@ class S3Storage:
         client: Any = None,
     ) -> None:
         if not bucket:
-            raise ProviderUnavailable("storage.unavailable", params={"reason": "S3_BUCKET is not configured"})
+            log.error("S3 storage is not configured: S3_BUCKET is empty")
+            raise ProviderUnavailable("storage.unavailable")
         self.bucket = bucket
         if client is not None:
             self._client = client
@@ -45,10 +46,8 @@ class S3Storage:
             import boto3
             from botocore.exceptions import ClientError
         except ImportError as exc:
-            raise ProviderUnavailable(
-                "storage.unavailable",
-                params={"reason": "STORAGE_BACKEND=s3 requires boto3 (pip install boto3)"},
-            ) from exc
+            log.error("S3 storage needs boto3, which is not installed (%s)", type(exc).__name__)
+            raise ProviderUnavailable("storage.unavailable") from exc
         self._client = boto3.client(
             "s3",
             region_name=region or None,

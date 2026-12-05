@@ -1,4 +1,4 @@
-"""app.imaging.color + app.imaging.recolor — OKLab, palettes, color names and the canonical instant recolor
+"""app.imaging.color + app.imaging.recolor: OKLab, palettes, color names and the canonical instant recolor
 formula shared with the frontend (ARCHITECTURE §2.12, DV-FR-25)."""
 
 from __future__ import annotations
@@ -212,7 +212,7 @@ def test_color_names_table_and_helpers() -> None:
 # ---------------------------------------------------------------------------------------------
 # recolor: the canonical formula
 # ---------------------------------------------------------------------------------------------
-# Frontend reference vectors (frontend/src/lib/recolor/cpu.test.ts) — both implementations must agree.
+# Frontend reference vectors (frontend/src/lib/recolor/cpu.test.ts): both implementations must agree.
 _PIXELS = np.array([[200, 30, 60], [128, 128, 128], [10, 200, 90], [255, 255, 255], [0, 0, 0], [90, 60, 30]],
                    np.uint8).reshape(2, 3, 3)
 _MASK_A = np.array([255, 255, 0, 0, 128, 64], np.uint8).reshape(2, 3)

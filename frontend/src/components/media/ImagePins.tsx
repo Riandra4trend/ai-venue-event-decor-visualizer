@@ -2,7 +2,7 @@
  * Image with numbered pins at normalized coordinates (comments on a spot, DV-FR-51: "bunganya lebih banyak
  * di sini"). Clicking the image in add mode reports a new point; clicking a pin opens its popover.
  *
- * Keyboard: in add mode the image is focusable — arrow keys move a crosshair (Shift = larger steps) and
+ * Keyboard: in add mode the image is focusable; arrow keys move a crosshair (Shift = larger steps) and
  * Enter/Space places the pin. Pins are buttons; Escape closes an open popover.
  *
  * Coordinates are fractions (0..1) of the displayed image box, so they stay valid at any size and inside
@@ -147,7 +147,7 @@ export function ImagePins({
         }}
         tabIndex={canAdd ? 0 : undefined}
         role={canAdd ? 'application' : undefined}
-        aria-label={canAdd ? `${alt} — ${t('media.placePin')}` : undefined}
+        aria-label={canAdd ? `${alt}: ${t('media.placePin')}` : undefined}
         aria-describedby={canAdd ? hintId : undefined}
       >
         <img src={src} alt={alt} draggable={false} className={cn('block h-auto w-full select-none rounded-lg', imgClassName)} />

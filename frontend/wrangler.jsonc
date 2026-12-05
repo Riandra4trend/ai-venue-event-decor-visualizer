@@ -1,0 +1,27 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "decor-visualizer-web",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-09-01",
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [{ "pattern": "decor.weaveward.com", "custom_domain": true }],
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*", "/files/*"]
+	},
+	"vars": {
+		"API_ORIGIN": "https://decor-api.weaveward.com",
+		"APP_ENV": "production"
+	},
+	"observability": {
+		"enabled": true,
+		"redact_query_string": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false
+		}
+	}
+}

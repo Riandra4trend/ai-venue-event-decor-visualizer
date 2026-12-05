@@ -7,8 +7,10 @@
 
 State is per process. With several API processes behind a load balancer each process enforces its own
 window (effective limit × processes); use a shared store (e.g. Redis) for strict global limits.
-Behind a reverse proxy run uvicorn with ``--proxy-headers --forwarded-allow-ips=<proxy>`` so that
-``request.client.host`` is the real client address.
+Behind Cloudflare set ``TRUSTED_PROXY_IPS`` to the address range of the proxy that connects to uvicorn
+(the tunnel connector): the client address then comes from ``CF-Connecting-IP`` (see
+:func:`app.core.proxy.resolve_client_ip`). Behind another reverse proxy run uvicorn with
+``--proxy-headers --forwarded-allow-ips=<proxy>`` so that ``request.client.host`` is the real client.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from collections.abc import Callable
 from fastapi import Request
 
 from app.core.errors import RateLimited
+from app.core.proxy import resolve_client_ip
 
 PerMin = int | Callable[[], int]
 
@@ -108,9 +111,8 @@ def reset_rate_limits() -> None:
 
 
 def client_ip(request: Request) -> str:
-    """Client address as seen by the ASGI server (see module docs about proxies)."""
-    client = request.client
-    return client.host if client and client.host else "unknown"
+    """Client address: ``CF-Connecting-IP`` from a trusted proxy, else the peer (see module docs)."""
+    return resolve_client_ip(request)
 
 
 def check_rate_limit(bucket: str, key: str, per_min: PerMin) -> None:

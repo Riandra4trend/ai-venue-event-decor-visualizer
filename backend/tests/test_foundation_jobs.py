@@ -130,7 +130,26 @@ def test_unexpected_exception_is_retried_and_never_leaks_details(db, handlers):
     assert job.status == "failed" and job.attempts == 2
     assert job.error["code"] == "job.failed"
     assert "secret" not in str(job.error)
-    assert job.error["details"] == {"exception": "RuntimeError"}
+    assert job.error["details"] is None and "RuntimeError" not in str(job.error)
+
+
+def test_server_errors_store_only_public_details(db, handlers):
+    from app.core.errors import NotFound, ProviderUnavailable
+
+    def gpu_down(ctx: JobContext) -> dict:
+        internal = {"path": "/v1/edit", "reason": "GPU_SERVER_URL is not set", "error": {"detail": "provider body"}}
+        raise ProviderUnavailable("ai.gpu_unavailable", details=internal)
+
+    job = enqueue(db, handlers("gpu_down", gpu_down), {}, org_id=None, max_attempts=1)
+    assert job.status == "failed" and job.error["code"] == "ai.gpu_unavailable"
+    assert job.error["details"] is None
+    assert "GPU_SERVER_URL" not in str(job.error) and "provider body" not in str(job.error)
+
+    def missing(ctx: JobContext) -> dict:
+        raise NotFound("photo.not_found", details={"photo_id": "p1"})
+
+    job = enqueue(db, handlers("missing", missing), {}, org_id=None)
+    assert job.status == "failed" and job.error["details"] == {"photo_id": "p1"}
 
 
 def test_unknown_type_fails_with_no_handler(db):

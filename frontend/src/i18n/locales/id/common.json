@@ -101,11 +101,14 @@
   "errors": {
     "generic": "Terjadi kesalahan. Silakan coba lagi.",
     "network": "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.",
+    "offline": "Anda sedang offline. Periksa koneksi internet Anda lalu coba lagi.",
     "timeout": "Server terlalu lama merespons. Silakan coba lagi.",
     "aborted": "Permintaan dibatalkan.",
+    "badRequest": "Permintaan tidak valid.",
     "unauthorized": "Silakan masuk untuk melanjutkan.",
     "forbidden": "Anda tidak memiliki izin untuk melakukan ini.",
     "notFound": "Data yang Anda cari tidak ditemukan.",
+    "gone": "Ini sudah tidak tersedia.",
     "conflict": "Data ini sudah diubah oleh orang lain. Muat ulang untuk melihat versi terbaru.",
     "validation": "Beberapa isian perlu diperbaiki.",
     "rateLimited": "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.",
@@ -205,7 +208,7 @@
   "media": {
     "badge": {
       "ai": "Pratinjau AI",
-      "inspiration": "Inspirasi — bukan dari katalog",
+      "inspiration": "Inspirasi, bukan dari katalog",
       "ar": "Pratinjau AR"
     },
     "before": "Sebelum",
@@ -254,8 +257,8 @@
   },
   "job": {
     "progress": "{{percent}}% selesai",
-    "failed": "Proses gagal.",
-    "cancelled": "Proses dibatalkan."
+    "failed": "Tugas gagal.",
+    "cancelled": "Tugas dibatalkan."
   },
   "password": {
     "change": {

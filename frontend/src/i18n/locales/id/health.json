@@ -1,0 +1,10 @@
+{
+	"title": "Status sistem",
+	"status": "Status",
+	"webVersion": "Versi web",
+	"apiVersion": "Versi API",
+	"statusChecking": "Memeriksa…",
+	"statusOk": "Semua sistem berjalan normal",
+	"statusDegraded": "Berjalan dengan fitur terbatas",
+	"statusDown": "Layanan tidak dapat dijangkau"
+}

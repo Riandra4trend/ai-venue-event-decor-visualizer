@@ -7,7 +7,7 @@ export function shareRootPath(pathname: string): string | null {
 
 /**
  * Where "home" is for the page at `pathname`: the share page itself for client share links (clients have
- * no account — `/` would send them to the vendor login), otherwise the app home.
+ * no account, so `/` would send them to the vendor login), otherwise the app home.
  */
 export function homePathFor(pathname: string): string {
   return shareRootPath(pathname) ?? '/';

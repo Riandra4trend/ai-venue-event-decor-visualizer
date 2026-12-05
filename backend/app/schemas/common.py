@@ -156,10 +156,11 @@ class ErrorBody(BaseModel):
     code: str
     message: str
     details: Any | None = None
+    request_id: str | None = Field(default=None, description="Same value as the X-Request-ID response header")
 
 
 class ErrorOut(BaseModel):
-    """Every error response: ``{"error": {"code", "message", "details"}}``."""
+    """Every error response: ``{"error": {"code", "message", "details", "request_id"}}``."""
 
     error: ErrorBody
 
@@ -467,9 +468,13 @@ class HealthOut(BaseModel):
     status: Literal["ok", "degraded", "error"]
     db: Literal["ok", "error"]
     version: str
-    env: str
     time: datetime
     details: dict[str, Any] = Field(default_factory=dict)
+
+
+class LivenessOut(BaseModel):
+    status: Literal["ok"] = "ok"
+    version: str
 
 
 __all__ = [
@@ -486,6 +491,7 @@ __all__ = [
     "InputModel",
     "JobOut",
     "LicenseOut",
+    "LivenessOut",
     "LocaleStr",
     "LoginIn",
     "LogoutIn",

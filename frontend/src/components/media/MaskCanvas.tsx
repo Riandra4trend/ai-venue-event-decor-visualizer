@@ -1,5 +1,5 @@
 /**
- * MaskCanvas — paintable selection mask over a photo (DV-FR-11 brush / lasso, DV-FR-24 region edit).
+ * MaskCanvas: paintable selection mask over a photo (DV-FR-11 brush / lasso, DV-FR-24 region edit).
  *
  * Place it inside a `relative` box that has exactly the photo's displayed size (e.g. as a child of
  * `ZoomableImage`, or next to an `<img class="w-full h-auto">`); it stretches to that box. The mask itself
@@ -18,6 +18,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Poi
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { loadImage, maskCanvasToPngBlob } from '@/lib/image';
+import { LOG_EVENT, logger } from '@/lib/logger';
 import { toAlphaMask } from '@/lib/recolor/cpu';
 import type { MaskBuffer } from '@/lib/recolor/types';
 
@@ -284,7 +285,7 @@ export function MaskCanvas({
         notify();
       })
       .catch((err: unknown) => {
-        if (!cancelled) console.warn('[MaskCanvas] initial mask could not be loaded', err);
+        if (!cancelled) logger.warn(LOG_EVENT.MASK_CANVAS_INITIAL_MASK_FAILED, { err });
         notify();
       });
     return () => {

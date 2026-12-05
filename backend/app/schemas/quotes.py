@@ -16,7 +16,7 @@ from app.core.enums import ChecklistStatus, PricingMode, Unit
 from app.schemas.common import I18nText, InputModel, JobOut, LocaleStr
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-MAX_MONEY = 1_000_000_000_000_000  # 1e15 IDR — far above any event; guards BigInteger overflow
+MAX_MONEY = 1_000_000_000_000_000  # 1e15 IDR, far above any event; guards BigInteger overflow
 MAX_QUANTITY = 1_000_000.0
 
 

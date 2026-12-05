@@ -4,10 +4,12 @@
 * ``get_provider(kind)`` returns the provider configured by ``AI_<KIND>``:
   ``auto`` → the highest-priority *available* provider; a named provider that is unavailable (or unknown)
   falls back to the best available one, logs a warning and is flagged ``degraded`` for the calling
-  thread/context (callers put ``provider.result_meta()`` — ``{"provider", "degraded"}`` — into result
+  thread/context (callers put ``provider.result_meta()``, i.e. ``{"provider", "degraded"}``, into result
   metadata). No available provider → ``ProviderUnavailable("ai.provider_unavailable")``.
 * ``select_provider(kind)`` returns the same choice as a :class:`ProviderSelection` with the reason.
 * ``providers_status()`` describes every provider for ``GET /api/v1/ai/status``.
+* Provider reasons are operator text (setting names, model files, exception types): they go to the log.
+  Clients only receive provider names with a stable reason code (:func:`reason_code`, ``REASON_*``).
 * Every module under ``app/ai/**`` is imported on first registry use (import errors are logged and
   reported in ``discovery_errors()``, never raised). Do not call ``get_provider`` at import time.
 
@@ -30,8 +32,27 @@ from app.ai.licenses import model_license_summary
 from app.core.config import get_settings
 from app.core.errors import ProviderUnavailable
 from app.core.i18n import register_messages
+from app.core.log_throttle import LogThrottle, log_throttled
 
 log = logging.getLogger(__name__)
+
+REASON_OK = "ok"
+REASON_NOT_CONFIGURED = "not_configured"
+REASON_MODEL_MISSING = "model_missing"
+REASON_LICENSE_RESTRICTED = "license_restricted"
+REASON_INIT_FAILED = "init_failed"
+REASON_CHECK_FAILED = "check_failed"
+REASON_UNKNOWN_PROVIDER = "unknown_provider"
+REASON_NO_PROVIDER = "no_provider"
+REASON_UNAVAILABLE = "unavailable"
+INIT_FAILED_PREFIX = "initialisation failed"
+CHECK_FAILED_PREFIX = "availability check failed"
+UNKNOWN_PROVIDER_REASON = "unknown provider"
+_NOT_CONFIGURED_HINTS = ("is not set", "not configured")
+_LICENSE_HINTS = ("license", "licensed")
+_MODEL_MISSING_HINTS = ("models_dir", "download_models", "failed to load", "cascade")
+#: Selection runs on every request/job: repeated warnings about the same provider are throttled.
+_REPEATED = LogThrottle(300.0)
 
 __all__ = [
     "ProviderSelection",
@@ -41,6 +62,7 @@ __all__ = [
     "kinds_status",
     "list_providers",
     "providers_status",
+    "reason_code",
     "register_provider",
     "requested_provider",
     "reset_instances",
@@ -163,8 +185,9 @@ def discover_providers(force: bool = False) -> list[str]:
                     importlib.import_module(mod_name)
                 except Exception as exc:  # noqa: BLE001 - one broken feature module must not disable AI
                     with _lock:
-                        _import_errors[mod_name] = f"{type(exc).__name__}: {exc}"
-                    log.warning("AI provider discovery: failed to import %s: %s", mod_name, exc)
+                        _import_errors[mod_name] = type(exc).__name__
+                    log.warning("AI provider discovery: failed to import %s (%s)", mod_name, type(exc).__name__,
+                                exc_info=log.isEnabledFor(logging.DEBUG))
                     continue
                 with _lock:
                     _import_errors.pop(mod_name, None)
@@ -211,8 +234,10 @@ def _instance(cls: type[Provider]) -> tuple[Provider | None, str | None]:
         try:
             inst = cls()
         except Exception as exc:  # noqa: BLE001
-            log.warning("cannot initialise provider %s/%s: %s", cls.kind, cls.name, exc)
-            return None, f"initialisation failed: {type(exc).__name__}: {exc}"
+            log_throttled(log, _REPEATED, f"init:{cls.kind}/{cls.name}", logging.WARNING,
+                          "cannot initialise provider %s/%s (%s)", cls.kind, cls.name, type(exc).__name__,
+                          exc_info=log.isEnabledFor(logging.DEBUG))
+            return None, f"{INIT_FAILED_PREFIX}: {type(exc).__name__}"
         with _lock:
             _instances[cls] = inst
         return inst, None
@@ -222,7 +247,10 @@ def _availability(inst: Provider) -> tuple[bool, str]:
     try:
         result = inst.is_available()
     except Exception as exc:  # noqa: BLE001 - is_available must never break selection
-        return False, f"availability check failed: {type(exc).__name__}: {exc}"
+        log_throttled(log, _REPEATED, f"check:{inst.kind}/{inst.name}", logging.WARNING,
+                      "availability check of provider %s/%s failed (%s)", inst.kind, inst.name, type(exc).__name__,
+                      exc_info=log.isEnabledFor(logging.DEBUG))
+        return False, f"{CHECK_FAILED_PREFIX}: {type(exc).__name__}"
     if isinstance(result, tuple) and len(result) == 2:
         return bool(result[0]), str(result[1] or "")
     return bool(result), "ok" if result else "unavailable"
@@ -246,11 +274,33 @@ def _evaluate(kind: str) -> list[tuple[type[Provider], Provider | None, bool, st
     return rows
 
 
+def reason_code(available: bool, reason: str | None) -> str:
+    """Stable, client-safe code for a provider availability *reason* (the text itself stays in the log)."""
+    if available:
+        return REASON_OK
+    text = (reason or "").strip().lower()
+    if text.startswith(INIT_FAILED_PREFIX):
+        return REASON_INIT_FAILED
+    if text.startswith(CHECK_FAILED_PREFIX):
+        return REASON_CHECK_FAILED
+    if text.startswith(UNKNOWN_PROVIDER_REASON):
+        return REASON_UNKNOWN_PROVIDER
+    if any(hint in text for hint in _NOT_CONFIGURED_HINTS):
+        return REASON_NOT_CONFIGURED
+    if any(hint in text for hint in _LICENSE_HINTS):
+        return REASON_LICENSE_RESTRICTED
+    if any(hint in text for hint in _MODEL_MISSING_HINTS):
+        return REASON_MODEL_MISSING
+    return REASON_UNAVAILABLE
+
+
 def _unavailable(kind: str, rows: list[tuple[type[Provider], Provider | None, bool, str]]) -> ProviderUnavailable:
+    log_throttled(log, _REPEATED, f"none:{kind}", logging.WARNING, "no AI provider of kind %s is available (%s)",
+                  kind, "; ".join(f"{c.name}: {r}" for c, _, _, r in rows) or "none registered")
     return ProviderUnavailable(
         "ai.provider_unavailable",
         params={"kind": kind},
-        details={"kind": kind, "providers": [{"name": c.name, "reason": r} for c, _, _, r in rows]},
+        details={"kind": kind, "providers": [{"name": c.name, "reason": reason_code(ok, r)} for c, _, ok, r in rows]},
     )
 
 
@@ -268,13 +318,12 @@ def select_provider(kind: str, name: str | None = None) -> ProviderSelection:
         match = next((row for row in rows if row[0].name == requested), None)
         if match is not None and match[2] and match[1] is not None:
             return ProviderSelection(match[1], requested, False, None)
-        reason = match[3] if match is not None else "unknown provider"
+        reason = match[3] if match is not None else UNKNOWN_PROVIDER_REASON
         if available:
             fallback = available[0][1]
-            log.warning(
-                "AI provider %s/%s is unavailable (%s); falling back to %s (degraded)",
-                kind, requested, reason, fallback.name,
-            )
+            log_throttled(log, _REPEATED, f"fallback:{kind}/{requested}/{fallback.name}", logging.WARNING,
+                          "AI provider %s/%s is unavailable (%s); falling back to %s (degraded)",
+                          kind, requested, reason, fallback.name)
             return ProviderSelection(fallback, requested, True, f"{requested}: {reason}")
         raise _unavailable(kind, rows)
     if available:
@@ -310,8 +359,14 @@ def _all_kinds() -> list[str]:
     return sorted(registered | set(PROVIDER_KINDS))
 
 
+def _selection_reason_code(sel: ProviderSelection) -> str | None:
+    if not sel.degraded:
+        return None
+    return reason_code(False, (sel.reason or "").split(": ", 1)[-1])
+
+
 def kinds_status() -> dict[str, dict[str, Any]]:
-    """Per kind: ``{requested, selected, degraded, available, reason}``."""
+    """Per kind: ``{requested, selected, degraded, available, reason}`` (``reason``: ``REASON_*`` or ``None``)."""
     discover_providers()
     out: dict[str, dict[str, Any]] = {}
     for kind in _all_kinds():
@@ -323,19 +378,21 @@ def kinds_status() -> dict[str, dict[str, Any]]:
                 "selected": sel.provider.name,
                 "degraded": sel.degraded,
                 "available": True,
-                "reason": sel.reason,
+                "reason": _selection_reason_code(sel),
             }
         except ProviderUnavailable:
             out[kind] = {"requested": requested, "selected": None, "degraded": False, "available": False,
-                         "reason": "no available provider"}
+                         "reason": REASON_NO_PROVIDER}
     return out
 
 
 def providers_status() -> list[dict[str, Any]]:
     """Every registered provider: ``{kind, name, priority, available, reason, selected, requested, degraded,
-    models: [{id, license, commercial_ok}]}`` sorted by kind then priority (highest first)."""
+    models: [{id, license, commercial_ok}]}`` sorted by kind then priority (highest first). ``reason`` is a
+    ``REASON_*`` code; the provider's own text is logged (one line per call, for the operator)."""
     discover_providers()
     out: list[dict[str, Any]] = []
+    unavailable: list[str] = []
     for kind in _all_kinds():
         requested = requested_provider(kind)
         try:
@@ -344,17 +401,21 @@ def providers_status() -> list[dict[str, Any]]:
         except ProviderUnavailable:
             selected_name, degraded = None, False
         for cls, _inst, ok, reason in _evaluate(kind):
+            if not ok:
+                unavailable.append(f"{kind}/{cls.name}: {reason}")
             out.append(
                 {
                     "kind": kind,
                     "name": cls.name,
                     "priority": int(cls.priority),
                     "available": bool(ok),
-                    "reason": reason,
+                    "reason": reason_code(ok, reason),
                     "selected": cls.name == selected_name,
                     "requested": requested,
                     "degraded": bool(degraded and cls.name == selected_name),
                     "models": [model_license_summary(m) for m in (cls.models or [])],
                 }
             )
+    if unavailable:
+        log.info("AI providers not available: %s", "; ".join(unavailable))
     return out

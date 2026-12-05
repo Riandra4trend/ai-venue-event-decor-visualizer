@@ -24,6 +24,7 @@ from app.imaging.geometry import ground_point
 from app.imaging.masks import load_mask
 from app.services.quotes.labels import zone_name
 from app.services.quotes.money import format_number
+from app.storage.failures import log_storage_failure
 
 log = logging.getLogger(__name__)
 
@@ -80,7 +81,8 @@ def zone_shapes(zones: list[Any], storage: Any, size: tuple[int, int] | None) ->
         if storage is not None and size and zone.mask_key:
             try:
                 mask = load_mask(storage.get(zone.mask_key), size)
-            except Exception:  # noqa: BLE001 - a missing/broken mask only reduces precision
+            except Exception as exc:  # noqa: BLE001 - a missing/broken mask only reduces precision
+                log_storage_failure("read", exc)
                 mask = None
         out.append(ZoneShape(id=zone.id, label=str(zone.label), bbox=_bbox(zone.bbox), mask=mask))
     return out

@@ -185,46 +185,55 @@ def load_message_modules(package: str = "app.i18n") -> list[str]:
 CORE_MESSAGES: dict[str, dict[str, str]] = {
     # generic
     "internal_error": {
-        "en": "Something went wrong on our side. Please try again.",
-        "id": "Terjadi kesalahan di sistem kami. Silakan coba lagi.",
+        "en": "The server ran into a problem. Please try again later.",
+        "id": "Server mengalami masalah. Silakan coba beberapa saat lagi.",
     },
     "validation_error": {
-        "en": "Some fields are invalid. Please check your input.",
-        "id": "Beberapa isian tidak valid. Silakan periksa kembali.",
+        "en": "Some fields need your attention.",
+        "id": "Beberapa isian perlu diperbaiki.",
     },
     "bad_request": {"en": "The request is invalid.", "id": "Permintaan tidak valid."},
-    "unauthorized": {"en": "Please sign in to continue.", "id": "Silakan masuk untuk melanjutkan."},
-    "forbidden": {"en": "You do not have access to this.", "id": "Anda tidak memiliki akses ke sini."},
-    "not_found": {"en": "Not found.", "id": "Tidak ditemukan."},
+    "unauthorized": {"en": "Please log in to continue.", "id": "Silakan masuk untuk melanjutkan."},
+    "forbidden": {
+        "en": "You do not have permission to do this.",
+        "id": "Anda tidak memiliki izin untuk melakukan ini.",
+    },
+    "not_found": {
+        "en": "We could not find what you were looking for.",
+        "id": "Data yang Anda cari tidak ditemukan.",
+    },
     "method_not_allowed": {"en": "Method not allowed.", "id": "Metode tidak diizinkan."},
-    "conflict": {"en": "This conflicts with the current state.", "id": "Bertentangan dengan kondisi saat ini."},
+    "conflict": {
+        "en": "This was changed by someone else. Reload to see the latest version.",
+        "id": "Data ini sudah diubah oleh orang lain. Muat ulang untuk melihat versi terbaru.",
+    },
     "gone": {"en": "This is no longer available.", "id": "Ini sudah tidak tersedia."},
     "payload_too_large": {
-        "en": "The upload is too large (max {max_mb} MB).",
-        "id": "Berkas terlalu besar (maks {max_mb} MB).",
+        "en": "The file is too large (max {max_mb} MB).",
+        "id": "Ukuran file terlalu besar (maks {max_mb} MB).",
     },
-    "unsupported_media": {"en": "Unsupported file type.", "id": "Jenis berkas tidak didukung."},
+    "unsupported_media": {"en": "This file type is not supported.", "id": "Jenis file ini tidak didukung."},
     "rate_limited": {
         "en": "Too many requests. Please wait {retry_after} seconds and try again.",
         "id": "Terlalu banyak permintaan. Tunggu {retry_after} detik lalu coba lagi.",
     },
     "provider_unavailable": {
-        "en": "This service is temporarily unavailable.",
-        "id": "Layanan ini sedang tidak tersedia.",
+        "en": "The service is temporarily unavailable. Please try again shortly.",
+        "id": "Layanan sedang tidak tersedia. Silakan coba lagi sebentar lagi.",
     },
     "http_error": {"en": "Request failed ({status}).", "id": "Permintaan gagal ({status})."},
     # auth
-    "auth.unauthorized": {"en": "Please sign in to continue.", "id": "Silakan masuk untuk melanjutkan."},
+    "auth.unauthorized": {"en": "Please log in to continue.", "id": "Silakan masuk untuk melanjutkan."},
     "auth.invalid_token": {
-        "en": "Your session is invalid. Please sign in again.",
+        "en": "Your session is invalid. Please log in again.",
         "id": "Sesi Anda tidak valid. Silakan masuk kembali.",
     },
     "auth.token_expired": {
-        "en": "Your session has expired. Please sign in again.",
+        "en": "Your session has expired. Please log in again.",
         "id": "Sesi Anda telah berakhir. Silakan masuk kembali.",
     },
     "auth.session_revoked": {
-        "en": "This session has been signed out. Please sign in again.",
+        "en": "This session has been logged out. Please log in again.",
         "id": "Sesi ini telah dikeluarkan. Silakan masuk kembali.",
     },
     "auth.inactive": {"en": "This account is disabled.", "id": "Akun ini dinonaktifkan."},
@@ -233,7 +242,7 @@ CORE_MESSAGES: dict[str, dict[str, str]] = {
         "id": "Peran Anda tidak mengizinkan tindakan ini.",
     },
     "auth.invalid_credentials": {
-        "en": "Incorrect email or password.",
+        "en": "The email or password is incorrect.",
         "id": "Email atau kata sandi salah.",
     },
     "auth.email_taken": {
@@ -261,15 +270,15 @@ CORE_MESSAGES: dict[str, dict[str, str]] = {
         "id": "Isi kata sandi saat ini dan kata sandi baru.",
     },
     "auth.invalid_refresh": {
-        "en": "Your session is invalid. Please sign in again.",
+        "en": "Your session is invalid. Please log in again.",
         "id": "Sesi Anda tidak valid. Silakan masuk kembali.",
     },
     "auth.refresh_expired": {
-        "en": "Your session has expired. Please sign in again.",
+        "en": "Your session has expired. Please log in again.",
         "id": "Sesi Anda telah berakhir. Silakan masuk kembali.",
     },
     "auth.refresh_reused": {
-        "en": "For your security all sessions were signed out. Please sign in again.",
+        "en": "For your security all sessions were logged out. Please log in again.",
         "id": "Demi keamanan, semua sesi telah dikeluarkan. Silakan masuk kembali.",
     },
     # organizations & members
@@ -315,8 +324,8 @@ CORE_MESSAGES: dict[str, dict[str, str]] = {
     "files.not_found": {"en": "File not found.", "id": "Berkas tidak ditemukan."},
     "files.invalid_key": {"en": "Invalid file path.", "id": "Jalur berkas tidak valid."},
     "storage.unavailable": {
-        "en": "File storage is not available: {reason}",
-        "id": "Penyimpanan berkas tidak tersedia: {reason}",
+        "en": "File storage is temporarily unavailable. Please try again shortly.",
+        "id": "Penyimpanan berkas sedang tidak tersedia. Silakan coba lagi sebentar lagi.",
     },
     # shared resource lookups (app.services.access)
     "venue.not_found": {"en": "Venue not found.", "id": "Venue tidak ditemukan."},

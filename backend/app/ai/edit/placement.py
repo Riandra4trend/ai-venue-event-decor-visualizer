@@ -2,19 +2,19 @@
 
 ``plan_placements`` turns the request's :class:`~app.ai.base.RefImage` list into concrete placements:
 
-* **explicit** — a ``PlacedItem`` in photo space: ``placement = {u, v, scale, rotation_deg}`` is the
+* **explicit**: a ``PlacedItem`` in photo space: ``placement = {u, v, scale, rotation_deg}`` is the
   normalized floor-contact point; the height follows the item's real height through the ground-plane
   camera (``object_pixel_height``) times ``scale``;
-* **automatic** — by category and the selected zones: an arch at the far part of the aisle (or the
+* **automatic**: by category and the selected zones: an arch at the far part of the aisle (or the
   entrance / stage front), flower stands in pairs along the aisle sides, a backdrop panel centred on the
   backdrop zone, centerpieces on table tops, a chandelier under the ceiling, signage beside the entrance…
   Automatic placements only use zones that are selected for editing (and the reference's target zone
   when the brief names one).
-* **material** — items that dress a surface rather than stand somewhere (aisle runner, carpet, table
+* **material**: items that dress a surface rather than stand somewhere (aisle runner, carpet, table
   linen, chair covers, ceiling drape) are not pasted; editors use their color for that zone.
 
-Placements are deterministic (no randomness) so every editor — and the catalog-fidelity check that crops
-the output at the same spots — agree on where each item is. Drawing order is ascending base row (far
+Placements are deterministic (no randomness) so every editor (and the catalog-fidelity check that crops
+the output at the same spots) agrees on where each item is. Drawing order is ascending base row (far
 items first, §5.3).
 """
 

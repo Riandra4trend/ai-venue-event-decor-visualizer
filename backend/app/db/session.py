@@ -2,7 +2,9 @@
 
 * :func:`get_engine` – one engine per database URL (created lazily from ``DATABASE_URL``). SQLite engines
   use ``check_same_thread=False`` and set ``journal_mode=WAL``, ``foreign_keys=ON``,
-  ``busy_timeout=30000`` and ``synchronous=NORMAL`` on every new connection.
+  ``busy_timeout=30000`` and ``synchronous=NORMAL`` on every new connection. Server databases use
+  ``hide_parameters=True``, so a logged database error never carries bound values (emails, names, token
+  hashes).
 * :data:`SessionLocal` – ``sessionmaker(expire_on_commit=False, autoflush=False)`` bound lazily to the
   engine of the *current* settings (so tests can switch databases with ``reset_settings()``).
 * :func:`get_db` – FastAPI dependency: yields a session, rolls back on error, always closes.
@@ -70,7 +72,9 @@ def create_engine_for_url(url: str) -> Engine:
         engine = create_engine(url, **kwargs)
         event.listen(engine, "connect", _set_sqlite_pragmas)
         return engine
-    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=20, pool_recycle=1800)
+    return create_engine(
+        url, pool_pre_ping=True, pool_size=10, max_overflow=20, pool_recycle=1800, hide_parameters=True
+    )
 
 
 def get_engine(url: str | None = None) -> Engine:

@@ -3,7 +3,7 @@
 All drawing goes through :class:`Canvas` methods taking a top-left offset and a patch; patches are clipped
 to the image and to the optional ``limit`` mask (region edits). ``finish()`` returns the uint8 image and
 the edited mask (every pixel touched by a drawing operation plus any pixel whose value changed), which the
-provider reports as ``meta["edited_mask"]`` — pixels outside it are bit-identical to the input.
+provider reports as ``meta["edited_mask"]``: pixels outside it are bit-identical to the input.
 """
 
 from __future__ import annotations

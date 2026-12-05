@@ -1,4 +1,4 @@
-"""Messages of package B6 — clients, events, options (scenes), versions, placed items, templates, compare,
+"""Messages of package B6: clients, events, options (scenes), versions, placed items, templates, compare,
 search and calendar. Every error code raised by ``app/services/events`` and ``app/api/routers/events.py`` is
 registered here in English and Indonesian with identical ``{placeholders}``.
 """

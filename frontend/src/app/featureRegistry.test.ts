@@ -123,7 +123,7 @@ describe('buildRegistry', () => {
     expect(reg.errors).toEqual([
       '[broken] routes.tsx must export "routes: FeatureRoute[]"',
       '[catalog] route #2: path "bad path" must not contain spaces, "?" or "#"',
-      '[venues] duplicate path "/venues" (already defined by "catalog") — skipped',
+      '[venues] duplicate path "/venues" skipped, already defined by "catalog"',
     ]);
   });
 

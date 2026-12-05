@@ -17,6 +17,7 @@ export {
 } from './DataTable';
 export { Drawer, type DrawerProps } from './Drawer';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { ErrorReference } from './ErrorReference';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { Field, FieldGroup, useFieldContext, useFieldControl, type FieldProps } from './Field';
 export { FileDrop, type FileDropProps } from './FileDrop';

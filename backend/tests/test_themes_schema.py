@@ -165,7 +165,7 @@ def test_every_element_default_is_valid() -> None:
 # ---------------------------------------------------------------------------------------------
 def _brief(**overrides) -> dict:
     data = {
-        "version": 1, "title": "Red Romance — Jawa Modern", "locale": "id", "theme_key": "red_romance",
+        "version": 1, "title": "Red Romance: Jawa Modern", "locale": "id", "theme_key": "red_romance",
         "style_tags": ["modern", "javanese"], "adat": "jawa", "mood": "evening",
         "palette": [{"hex": "#b3001b", "role": "primary", "name": "Merah mawar"}, {"hex": "D4AF37", "role": "metallic"}],
         "flowers": [{"type": "rose", "color_hex": "#B3001B", "density": "high"}],

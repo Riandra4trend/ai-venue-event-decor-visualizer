@@ -1,4 +1,4 @@
-"""app.imaging.masks — canonical 0/255 masks and helpers (ARCHITECTURE §2.12)."""
+"""app.imaging.masks: canonical 0/255 masks and helpers (ARCHITECTURE §2.12)."""
 
 from __future__ import annotations
 

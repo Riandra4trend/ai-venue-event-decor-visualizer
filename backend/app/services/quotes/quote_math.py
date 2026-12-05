@@ -1,4 +1,4 @@
-"""Quote arithmetic (ARCHITECTURE §5.5) — pure functions, integer IDR, Decimal round-half-up.
+"""Quote arithmetic (ARCHITECTURE §5.5): pure functions, integer IDR, Decimal round-half-up.
 
 ::
 
@@ -9,7 +9,7 @@
                       else package.discount_pct on them             → package_discount = round(matched · pct / 100)
     discounts[]     : {label, type: pct|fixed, value} applied in order on the running amount after the package
                       discount; each is capped at the running amount, so discount_total ≤ subtotal
-    fees[]          : {label, amount} — not discountable
+    fees[]          : {label, amount}, not discountable
     taxable_base    = subtotal − package_discount − discount_total + fees_total
     tax_amount      = round(taxable_base · tax_rate_bp / 10000)      (0 when the organization is not PKP)
     total           = taxable_base + tax_amount

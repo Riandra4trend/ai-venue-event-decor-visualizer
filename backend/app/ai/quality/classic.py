@@ -1,6 +1,6 @@
 """Classic (CPU) quality metrics.
 
-Structure check (§5.7): on 512-px grayscale copies, over the *protected* pixels (``protected_mask`` — the
+Structure check (§5.7): on 512-px grayscale copies, over the *protected* pixels (``protected_mask``: the
 caller passes ``NOT dilate(edit_mask, 2 % of the width)``):
 
 * mean SSIM (``skimage.metrics.structural_similarity(full=True)``, 7×7 window);

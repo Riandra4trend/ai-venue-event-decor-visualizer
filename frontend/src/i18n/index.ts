@@ -11,6 +11,7 @@
  */
 import i18n, { type Resource } from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { LOG_EVENT, LOG_THROTTLE_MS, logger } from '@/lib/logger';
 import { readString, STORAGE_KEYS, writeString } from '@/lib/storage';
 
 export const SUPPORTED_LOCALES = ['id', 'en'] as const;
@@ -87,7 +88,8 @@ void i18n.use(initReactI18next).init({
   saveMissing: warnMissing,
   missingKeyHandler: warnMissing
     ? (lngs, ns, key) => {
-        console.warn(`[i18n] missing key "${ns}:${key}" for ${lngs.join(', ')}`);
+        const missing = `${ns}:${key}`;
+        logger.warn(LOG_EVENT.I18N_MISSING_KEY, { key: missing, languages: lngs }, { throttleMs: LOG_THROTTLE_MS, throttleKey: missing });
       }
     : undefined,
 });
@@ -115,7 +117,7 @@ export async function setLocale(locale: AppLocale, options: { persist?: boolean 
   if (getLocale() !== next || i18n.language !== next) await i18n.changeLanguage(next);
 }
 
-/** BCP 47 tag for Intl APIs. English uses en-GB (day-first dates, 24 h clock — familiar in Indonesia). */
+/** BCP 47 tag for Intl APIs. English uses en-GB (day-first dates, 24 h clock, familiar in Indonesia). */
 export function intlLocale(locale: string = getLocale()): string {
   return normalizeLocale(locale) === 'en' ? 'en-GB' : 'id-ID';
 }

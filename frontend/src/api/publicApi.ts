@@ -1,5 +1,5 @@
 /**
- * Client for the public share pages (`/s/:token`, no login) — ARCHITECTURE §3 B7.
+ * Client for the public share pages (`/s/:token`, no login), see ARCHITECTURE §3 B7.
  *
  *   const share = publicApi(token);
  *   const data = await share.get<ShareOut>('/');                     // GET /api/v1/public/share/{token}
@@ -15,6 +15,7 @@
  * in another tab (e.g. the voter registered there) are picked up through the `storage` event.
  */
 import { useSyncExternalStore } from 'react';
+import { LOG_EVENT, logger } from '@/lib/logger';
 import { readJSON, STORAGE_KEYS, writeJSON } from '@/lib/storage';
 import { createClient, type ApiClient } from './client';
 import { API_BASE } from './config';
@@ -48,7 +49,7 @@ function notify(shareToken: string, state: ShareState): void {
     try {
       fn(shareToken, state);
     } catch (err) {
-      console.error('[share] state listener failed', err);
+      logger.error(LOG_EVENT.SHARE_STATE_LISTENER_FAILED, { err });
     }
   }
 }

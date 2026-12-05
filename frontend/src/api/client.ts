@@ -73,7 +73,7 @@ export interface ApiClient {
   patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
   delete<T = void>(path: string, options?: RequestOptions & { body?: unknown }): Promise<T>;
   upload<T>(path: string, formData: FormData, options?: UploadOptions): Promise<T>;
-  /** Absolute-path URL for `path` + query (no credentials — for public/signed resources). */
+  /** Absolute-path URL for `path` + query (no credentials, for public/signed resources). */
   url(path: string, query?: QueryParams, arrayFormat?: 'repeat' | 'comma'): string;
 }
 

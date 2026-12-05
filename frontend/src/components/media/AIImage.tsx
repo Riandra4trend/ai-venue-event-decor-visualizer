@@ -1,6 +1,6 @@
 /**
  * Images produced or altered by AI always carry a visible label (DV-FR-70/31/111): "AI preview",
- * "Inspiration — not from catalog" or "AR preview". The backend also burns a badge into the file; this
+ * "Inspiration, not from catalog" or "AR preview". The backend also burns a badge into the file; this
  * overlay keeps the label visible in every UI surface, localized, and in a corner that does not cover the
  * burned-in badge (bottom-right).
  */

@@ -163,7 +163,7 @@ class CameraModel:
         return replace(self, width=width, height=height)
 
     def to_dict(self) -> dict[str, Any]:
-        """JSON shape of ``VenuePhoto.camera`` (§4.5) — without width/height (stored on the photo)."""
+        """JSON shape of ``VenuePhoto.camera`` (§4.5), without width/height (stored on the photo)."""
         return {
             "f35_mm": round(self.f35_mm, 3),
             "horizon_v": round(self.horizon_v, 5),
@@ -313,7 +313,7 @@ class Provider(ABC):
 
     @abstractmethod
     def is_available(self) -> tuple[bool, str]:
-        """``(ok, reason)`` — cheap, never raises (e.g. ``(False, "GPU_SERVER_URL not set")``)."""
+        """``(ok, reason)``: cheap, never raises (e.g. ``(False, "GPU_SERVER_URL not set")``)."""
 
     def describe(self) -> dict[str, Any]:
         return {"kind": self.kind, "name": self.name, "priority": self.priority, "models": list(self.models)}

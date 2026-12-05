@@ -1,12 +1,12 @@
 """Editing prompts for a preview (used by the GPU editors; the CPU compositor renders the plan directly).
 
-* global prompt — style tags / adat, palette names + hex, mood, lighting; catalog mode adds "use only the
+* global prompt: style tags / adat, palette names + hex, mood, lighting; catalog mode adds "use only the
   provided reference decor items"; region edits are driven by the instruction;
-* per-zone prompts — one phrase per element (colors, flower types, density, style);
-* negative prompt — ``with_people_negative("distorted architecture, changed windows, extra doors, text,
+* per-zone prompts: one phrase per element (colors, flower types, density, style);
+* negative prompt: ``with_people_negative("distorted architecture, changed windows, extra doors, text,
   watermark")``.
 
-When Gemini is available (``lite`` model, text only — no image is sent) the zone prompts are polished into
+When Gemini is available (``lite`` model, text only, no image is sent) the zone prompts are polished into
 fluent English; any failure or a prompt that mentions people keeps the deterministic template.
 """
 

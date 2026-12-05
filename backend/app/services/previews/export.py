@@ -1,5 +1,5 @@
-"""Export of a preview image with provenance (DV-FR-73): the labeled JPEG with a fresh XMP packet and — when
-``C2PA_CERT_PATH`` / ``C2PA_KEY_PATH`` are configured — a signed C2PA manifest (``c2pa.actions`` with
+"""Export of a preview image with provenance (DV-FR-73): the labeled JPEG with a fresh XMP packet and (when
+``C2PA_CERT_PATH`` / ``C2PA_KEY_PATH`` are configured) a signed C2PA manifest (``c2pa.actions`` with
 ``c2pa.created`` and ``digitalSourceType = trainedAlgorithmicMedia``) via ``c2pa-python``.
 
 Signing failures (unreadable certificate, unsupported key …) are logged and the export falls back to XMP
@@ -14,10 +14,10 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from app import __version__
 from app.core.config import get_settings
 from app.core.errors import NotFound
 from app.core.timeutil import to_iso, utcnow
+from app.core.version import app_version
 from app.db.models.preview import GeneratedImage
 from app.imaging.label import DIGITAL_SOURCE_TYPE_AI, embed_provenance
 from app.services.previews.common import label_for
@@ -62,7 +62,7 @@ def c2pa_sign(data: bytes, mime: str, *, title: str, description: str) -> bytes:
     certs = Path(settings.C2PA_CERT_PATH).read_bytes()
     key = Path(settings.C2PA_KEY_PATH).read_bytes()
     manifest = {
-        "claim_generator_info": [{"name": GENERATOR, "version": __version__}],
+        "claim_generator_info": [{"name": GENERATOR, "version": app_version()}],
         "title": title,
         "format": mime,
         "assertions": [

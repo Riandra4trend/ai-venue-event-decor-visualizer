@@ -1,10 +1,10 @@
-# PRD 5 — AI Venue & Event Decor Visualizer (Wedding and more)
+# PRD 5: AI Venue & Event Decor Visualizer (Wedding and more)
 
 Oct 4, 2026 · @Binabola
 
 ## Overview
 
-The Decor Visualizer lets a decorator point a phone or camera at a real venue and see it dressed in a chosen theme — all-red roses, white-and-gold drapery, rustic greenery — in seconds. The team compares options A, B and C with the client, and the chosen option becomes a quote and a setup plan. It reuses the venue twin from PRD 2 when one exists, so decor can also be placed in 3D at real size.
+The Decor Visualizer lets a decorator point a phone or camera at a real venue and see it dressed in a chosen theme (all-red roses, white-and-gold drapery, rustic greenery) in seconds. The team compares options A, B and C with the client, and the chosen option becomes a quote and a setup plan. It reuses the venue twin from PRD 2 when one exists, so decor can also be placed in 3D at real size.
 
 ### Who it serves
 
@@ -49,7 +49,7 @@ Conventions: requirement IDs DV-FR-xx; P0 = MVP must-have, P1 = next release, P2
 
 A decorator photographs the venue (or opens its PRD 2 twin, or points the phone camera at it), describes the theme, and gets previews in three ways; the client's feedback loops back into the brief until one option is approved.
 
-[diagram: Decor preview flow · 5 steps, 1 client loop — capture → understand space → theme brief → preview (photo / 3D / live camera) → options A/B/C with client; client feedback loops back to the brief until approval → quote + setup plan]
+[diagram: Decor preview flow · 5 steps, 1 client loop: capture → understand space → theme brief → preview (photo / 3D / live camera) → options A/B/C with client; client feedback loops back to the brief until approval → quote + setup plan]
 
 Photo restyle is the MVP; 3D placement and live camera arrive in P1, once the catalog has 3D items and the venue has a twin.
 
@@ -162,7 +162,7 @@ A decor vendor works with many venues and many clients, so everything is saved i
 | DV-FR-90 | Venue library per vendor: photos, PRD 2 twin if any, measured areas, alignment markers and notes (load-in rules, ceiling hooks, power points) | P0 |
 | DV-FR-91 | Clients and events: an event links a client, a venue and a date; one venue serves many events | P0 |
 | DV-FR-92 | Saved scenes per event: every placed item's position, rotation, size and variant, with versions and full history | P0 |
-| DV-FR-93 | Templates: save a scene as a template ("Red romance — Ballroom Melati") and apply it to another venue, re-fitted to that venue's size | P0 |
+| DV-FR-93 | Templates: save a scene as a template ("Red romance: Ballroom Melati") and apply it to another venue, re-fitted to that venue's size | P0 |
 | DV-FR-94 | Access control: clients see only their own events; vendor roles (owner, designer, sales, crew); a venue owner (hotel) can share its venue with chosen vendors | P0 |
 | DV-FR-95 | Venue owners publish an official venue twin and markers that approved vendors reuse | P1 |
 | DV-FR-96 | Search across venues, clients and events; calendar view of events per venue | P1 |
@@ -191,7 +191,7 @@ Browser reality shapes the design: Android Chrome supports WebXR AR, but iPhone 
 | DV-FR-113 | Occlusion: people walking in front hide virtual items | P2 |
 | DV-FR-114 | Native iOS App Clip or app with ARKit for full world tracking on iPhones | P2 |
 
-[diagram: Persistent venue scenes · 1 saved scene, 3 ways to view — Android WebXR at the venue, iPhone Safari marker tracking, remote 3D/VR]
+[diagram: Persistent venue scenes · 1 saved scene, 3 ways to view: Android WebXR at the venue, iPhone Safari marker tracking, remote 3D/VR]
 
 The saved scene is the single source of truth: a phone at the venue, an iPhone in Safari and a remote laptop or headset all load the same items at the same positions.
 
@@ -212,7 +212,7 @@ Image generation runs on self-hosted Apache 2.0 models, because the most popular
 | Upscaling | Real-ESRGAN | BSD-3 | 2× detail zoom |
 | Live recolor | RF-DETR-Seg Nano on-device + GPU shader | Apache 2.0 | Drapes, walls, carpet recolored at ≥15 fps |
 | Live AR placement | ARCore / ARKit, or WebXR + Three.js | Platform SDKs; MIT | Real-scale 3D catalog items in camera view |
-| Item photos → 3D asset | Image-to-3D model with a commercial license (verify checkpoint) or vendor glTF | — | P1 3D catalog |
+| Item photos → 3D asset | Image-to-3D model with a commercial license (verify checkpoint) or vendor glTF | Depends on the chosen model | P1 3D catalog |
 | Animated walkthrough | Wan 2.2 | Apache 2.0 | P2 image-to-video |
 | Serving | Hugging Face diffusers behind a GPU job queue (Temporal); ComfyUI for R&D only | Apache 2.0; GPL-3.0 internal use | Production inference and prototyping |
 | Quality checks | LPIPS / SSIM outside masks; SigLIP 2 similarity to catalog item | BSD-2, Apache 2.0 | Structure and catalog fidelity |
@@ -284,10 +284,10 @@ Vendor, Client, Venue (owner, permissions, coordinate frame), VenueMarker (pose 
 ### Rollout
 
 1. Weeks 1–3: sign 2 wedding decorators and 1 hotel venue; collect 300 venue photos and 200 catalog items; benchmark Qwen-Image-Edit-2511 and FLUX.2 [klein] 4B on decor edits; define theme presets.
-2. Weeks 4–9: P0 — capture, segmentation, theme studio, catalog mode, photo preview, options with client link, quote and bill of materials, venue workspaces per client, decor photo → cut-out asset.
+2. Weeks 4–9: P0 (capture, segmentation, theme studio, catalog mode, photo preview, options with client link, quote and bill of materials, venue workspaces per client, decor photo → cut-out asset).
 3. Weeks 10–13: pilot with real couples; measure "this is our venue" and "we can build this" ratings; tune masks and prompts.
-4. Weeks 14–20: P1 — 3D preview with the PRD 2 twin, live recolor, packages, setup guide, content credentials, photo → 3D assets with TRELLIS.2.
-5. Weeks 21–28: persistent AR scenes — venue markers, Android WebXR viewer, iPhone marker tracking, on-site editing, option switcher, multi-device live sync, remote 3D/VR view.
+4. Weeks 14–20: P1 (3D preview with the PRD 2 twin, live recolor, packages, setup guide, content credentials, photo → 3D assets with TRELLIS.2).
+5. Weeks 21–28: persistent AR scenes (venue markers, Android WebXR viewer, iPhone marker tracking, on-site editing, option switcher, multi-device live sync, remote 3D/VR view).
 6. Weeks 29–34: visual relocalization without markers, install-day mode, occlusion, native iOS viewer if iPhone usage demands it.
 
 ### Risks and mitigations
@@ -312,17 +312,17 @@ Vendor, Client, Venue (owner, permissions, coordinate frame), VenueMarker (pose 
 - [ ] Mobile app first, or a web app for decorators with a mobile client link?
 - [ ] Should the paid Gemini "HD render" be offered as a premium feature?
 - [ ] Business model: per event, monthly subscription per decorator, or venue license?
-- [ ] What share of pilot clients use iPhones — enough to justify a native ARKit viewer earlier?
+- [ ] What share of pilot clients use iPhones, and is it enough to justify a native ARKit viewer earlier?
 - [ ] Will venue owners allow permanent small markers (for example a QR plaque by the entrance)?
 
 ### Sources
 
-- Best ComfyUI Models 2026 — https://iimagined.ai/blog/best-comfyui-models-2026 — image model licenses checked 1 October 2026
-- Qwen-Image-Edit-2511 — https://huggingface.co/Qwen/Qwen-Image-Edit-2511
-- FLUX.2 [klein] 4B — https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
-- AI 3D Model Generation in 2026 — https://app.cinevva.com/guides/ai-3d-model-generation-timeline-2026 — TRELLIS.2, Hunyuan3D, SAM 3D licenses
-- TRELLIS.2 — https://github.com/microsoft/TRELLIS.2
-- WebXR on iOS: What Actually Works in 2026 — https://xrdoctors.pro/blog/webxr-on-ios-what-actually-works
-- MapAnything — https://github.com/facebookresearch/map-anything
-- Best Computer Vision Models in 2026 — https://roboflow.com/blog/best-computer-vision-models — SAM 3, RF-DETR-Seg
-- Gemini Developer API pricing — https://ai.google.dev/gemini-api/docs/pricing ; rate limits — https://ai.google.dev/gemini-api/docs/rate-limits
+- [Best ComfyUI Models 2026](https://iimagined.ai/blog/best-comfyui-models-2026), image model licenses checked 1 October 2026
+- [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511)
+- [FLUX.2 [klein] 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B)
+- [AI 3D Model Generation in 2026](https://app.cinevva.com/guides/ai-3d-model-generation-timeline-2026), TRELLIS.2, Hunyuan3D and SAM 3D licenses
+- [TRELLIS.2](https://github.com/microsoft/TRELLIS.2)
+- [WebXR on iOS: What Actually Works in 2026](https://xrdoctors.pro/blog/webxr-on-ios-what-actually-works)
+- [MapAnything](https://github.com/facebookresearch/map-anything)
+- [Best Computer Vision Models in 2026](https://roboflow.com/blog/best-computer-vision-models), SAM 3 and RF-DETR-Seg
+- [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing) and [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)

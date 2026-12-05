@@ -61,7 +61,7 @@ export function normalizeHex(value: string | null | undefined): string | null {
   return `#${hex.toUpperCase()}`;
 }
 
-/** `#9F1239` → `{ r: 159, g: 18, b: 57 }`. Throws on invalid input — validate first with `isHex`. */
+/** `#9F1239` → `{ r: 159, g: 18, b: 57 }`. Throws on invalid input, so validate first with `isHex`. */
 export function hexToRgb(hex: string): RGB {
   const norm = normalizeHex(hex);
   if (!norm) throw new TypeError(`Invalid hex color: ${String(hex)}`);

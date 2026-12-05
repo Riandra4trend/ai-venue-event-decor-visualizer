@@ -123,7 +123,7 @@ def test_variant_with_own_stock_is_a_separate_pool(client, db, owner):
         ("Emas", 10, 8, 2, False)]
     event = client.get(f"{API}/events/{w.event.id}/availability", headers=owner.headers).json()
     line = event["lines"][0]
-    assert line["variant_id"] == gold.id and line["name"] == "Kursi Tiffany — Emas"
+    assert line["variant_id"] == gold.id and line["name"] == "Kursi Tiffany (Emas)"
     assert line["required"] == 5 and line["reserved"] == 8 and line["available"] == 2 and line["shortfall"] == 3
 
 

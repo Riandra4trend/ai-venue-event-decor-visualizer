@@ -26,7 +26,8 @@ Execution semantics: claim is atomic (PostgreSQL ``FOR UPDATE SKIP LOCKED``; SQL
 ``UPDATE … WHERE status='queued'`` + rowcount), ``attempts`` is incremented on claim, completion and
 failure are only recorded while the job is still ``running`` and locked by the same worker (a cancelled
 or recovered job is never overwritten). Unexpected exceptions are treated as retryable; their details are
-logged, never stored in ``job.error`` (which is shown to clients).
+logged, never stored in ``job.error`` (which is shown to clients). Application errors keep only their
+client-safe details (:func:`app.core.errors.public_details`); 5xx details are logged.
 """
 
 from __future__ import annotations
@@ -51,8 +52,9 @@ from sqlalchemy.orm import Session
 from app.core.audit import to_jsonable
 from app.core.config import get_settings
 from app.core.enums import JobStatus
-from app.core.errors import AppError
+from app.core.errors import AppError, public_details
 from app.core.i18n import t
+from app.core.log_throttle import LogThrottle, log_throttled
 from app.core.logging import reset_request_id, set_request_id
 from app.core.timeutil import ensure_utc, utcnow
 from app.db.base import UTCDateTime
@@ -63,6 +65,9 @@ log = logging.getLogger("app.jobs")
 
 MAX_BACKOFF_SEC = 300
 _ACTIVE = (JobStatus.queued.value, JobStatus.running.value)
+#: Progress writes and cancellation polls repeat every fraction of a second: while the database is
+#: unreachable, one warning per job type per minute is enough.
+_DB_HICCUPS = LogThrottle(60.0)
 _MAX_EAGER_DEPTH = 8
 _eager_depth: contextvars.ContextVar[int] = contextvars.ContextVar("eager_job_depth", default=0)
 
@@ -223,7 +228,8 @@ class JobContext:
                     .execution_options(synchronize_session=False)
                 )
         except Exception:  # progress is best effort
-            self.log.warning("failed to record progress", exc_info=True)
+            log_throttled(self.log, _DB_HICCUPS, f"progress:{self.type}", logging.WARNING,
+                          "failed to record progress", exc_info=True)
             return
         self._last_progress_write = now
         self._last_progress = (value, msg)
@@ -240,7 +246,8 @@ class JobContext:
             with session_scope() as db:
                 status = db.scalar(select(Job.status).where(Job.id == self.job_id))
         except Exception:
-            self.log.warning("failed to poll cancellation", exc_info=True)
+            log_throttled(self.log, _DB_HICCUPS, f"cancel:{self.type}", logging.WARNING,
+                          "failed to poll cancellation", exc_info=True)
             return False
         self._cancelled = status in (None, JobStatus.cancelled.value)
         return self._cancelled
@@ -641,7 +648,8 @@ def execute_job(job_id: str, worker_id: str) -> str | None:
             log.info("job %s (%s) failed permanently: %s", job_id, job.type, exc.code)
             return fail(job_id, worker_id, code=exc.code, message=exc.message, details=exc.details, params=exc.params)
         except RetryableJobError as exc:
-            log.warning("job %s (%s) attempt %s failed (retryable): %s", job_id, job.type, ctx.attempt, exc)
+            log.warning("job %s (%s) attempt %s failed (retryable): %s", job_id, job.type, ctx.attempt, exc.code)
+            log.debug("job %s retryable failure detail", job_id, exc_info=exc)
             return fail(
                 job_id, worker_id, code=exc.code, message=exc.message, details=exc.details, params=exc.params,
                 retryable=True,
@@ -652,21 +660,17 @@ def execute_job(job_id: str, worker_id: str) -> str | None:
             transient = exc.status >= 500 or exc.status == 429
             log.log(
                 logging.WARNING if transient else logging.INFO,
-                "job %s (%s) attempt %s failed with %s (%s)", job_id, job.type, ctx.attempt, exc.code, exc.status,
+                "job %s (%s) attempt %s failed with %s (%s)%s", job_id, job.type, ctx.attempt, exc.code, exc.status,
+                f" details={exc.details}" if exc.status >= 500 and exc.details is not None else "",
             )
             return fail(
-                job_id, worker_id, code=exc.code, message=exc.message("en"), details=exc.details, params=exc.params,
-                retryable=transient,
+                job_id, worker_id, code=exc.code, message=exc.message("en"), details=public_details(exc),
+                params=exc.params, retryable=transient,
             )
         except Exception as exc:
-            log.exception("job %s (%s) attempt %s crashed", job_id, job.type, ctx.attempt)
-            return fail(
-                job_id,
-                worker_id,
-                code="job.failed",
-                details={"exception": type(exc).__name__},
-                retryable=True,
-            )
+            log.error("job %s (%s) attempt %s crashed (%s)", job_id, job.type, ctx.attempt, type(exc).__name__,
+                      exc_info=exc)
+            return fail(job_id, worker_id, code="job.failed", retryable=True)
         elapsed = time.perf_counter() - started
         if complete(job_id, worker_id, result):
             log.info("job %s (%s) succeeded in %.2fs", job_id, job.type, elapsed)

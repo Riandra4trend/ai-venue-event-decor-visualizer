@@ -16,8 +16,8 @@ Lines:
 * placed items (``PlacedItem`` rows of the scene): ``per_placement`` and ``per_arrangement_stems`` items are
   grouped by item + variant + area (the photo's area label / the 3D zone); every other rule gives one
   event-wide line per item + variant;
-* items referenced by the design but not placed — catalog items of the scene's elements, of the brief's
-  zone elements and of the brief's ``catalog_matches`` — computed with their own rule (``per_placement`` falls
+* items referenced by the design but not placed (catalog items of the scene's elements, of the brief's
+  zone elements and of the brief's ``catalog_matches``) are computed with their own rule (``per_placement`` falls
   back to the match's ``quantity_hint``, else 1);
 * concept items are excluded (not buildable); deleted items are skipped; archived and zero-price items are
   kept with a warning;
@@ -73,6 +73,11 @@ from app.services.quotes.money import (
 )
 
 log = logging.getLogger(__name__)
+
+#: ``display_name`` is ``"<item> (<variant>)"``; lines stored by earlier versions used the legacy separator.
+VARIANT_OPEN = " ("
+VARIANT_CLOSE = ")"
+LEGACY_VARIANT_SEPARATOR = " \u2014 "
 
 _RULES = set(QuantityRule.values())
 _UNITS = set(Unit.values())
@@ -141,10 +146,23 @@ def _params_of(item: CatalogItem) -> dict[str, Any]:
 
 
 def display_name(item: CatalogItem | None, variant: CatalogVariant | None, fallback: str = "") -> str:
-    """``"Red Rose Arch — Merah"``."""
+    """``"Red Rose Arch (Merah)"``."""
     if item is None:
         return fallback
-    return f"{item.name} — {variant.name}" if variant is not None and variant.name else item.name
+    if variant is None or not variant.name:
+        return item.name
+    return f"{item.name}{VARIANT_OPEN}{variant.name}{VARIANT_CLOSE}"
+
+
+def item_name_of(description: str, variant_id: str | None) -> str:
+    """The item part of a :func:`display_name` (also reads lines stored with the older separator)."""
+    if variant_id is None:
+        return description
+    if LEGACY_VARIANT_SEPARATOR in description:
+        return description.split(LEGACY_VARIANT_SEPARATOR)[0]
+    if description.endswith(VARIANT_CLOSE) and VARIANT_OPEN in description:
+        return description.rsplit(VARIANT_OPEN, 1)[0]
+    return description
 
 
 def _pool_key(item_id: str | None, variant: CatalogVariant | None) -> tuple[str | None, str | None]:
@@ -799,8 +817,8 @@ def compute_lines(
     for spec in specs:
         if spec.stock_qty_snapshot is not None and pool_totals[spec.pool] > spec.stock_qty_snapshot:
             spec.stock_warning = True
-    warnings.extend(_stock_warnings_for(specs_as_rows=[(s.pool, s.catalog_item_id, s.description, s.quantity,
-                                                         s.stock_qty_snapshot) for s in specs]))
+    warnings.extend(_stock_warnings_for(specs_as_rows=[(s.pool, s.catalog_item_id, s.variant_id, s.description,
+                                                         s.quantity, s.stock_qty_snapshot) for s in specs]))
 
     # measurement warnings (only when a line used the measurement)
     if QuantityRule.per_meter_aisle.value in used_rules:
@@ -833,21 +851,21 @@ def _is_low(confidence: Any) -> bool:
 
 
 def _stock_warnings_for(
-    specs_as_rows: list[tuple[tuple[str | None, str | None], str | None, str, float, int | None]],
+    specs_as_rows: list[tuple[tuple[str | None, str | None], str | None, str | None, str, float, int | None]],
 ) -> list[dict[str, Any]]:
     """One ``bom.warning.stock_short`` per stock pool whose total exceeds its stock."""
     totals: dict[tuple[str | None, str | None], Decimal] = defaultdict(lambda: Decimal(0))
-    first: dict[tuple[str | None, str | None], tuple[str | None, str, int | None]] = {}
-    for pool, item_id, description, quantity, stock in specs_as_rows:
+    first: dict[tuple[str | None, str | None], tuple[str | None, str | None, str, int | None]] = {}
+    for pool, item_id, variant_id, description, quantity, stock in specs_as_rows:
         if pool[0] is None:
             continue
         totals[pool] += to_decimal(quantity)
-        first.setdefault(pool, (item_id, description, stock))
+        first.setdefault(pool, (item_id, variant_id, description, stock))
     out = []
     for pool, total in totals.items():
-        item_id, description, stock = first[pool]
+        item_id, variant_id, description, stock = first[pool]
         if stock is not None and total > stock:
-            name = description.split(" — ")[0] if pool[1] is None else description
+            name = item_name_of(description, variant_id) if pool[1] is None else description
             out.append(_warning("bom.warning.stock_short", item_id, name=name,
                                 quantity=float(total) if total != total.to_integral_value() else int(total),
                                 stock=int(stock)))
@@ -942,7 +960,8 @@ def refresh_stock_warnings(db: Session, bom: BillOfMaterials) -> None:
         pool = _line_pool(line)
         if pool[0] is not None:
             totals[pool] += to_decimal(line.quantity)
-        rows.append((pool, line.catalog_item_id, line.description, line.quantity, line.stock_qty_snapshot))
+        rows.append((pool, line.catalog_item_id, line.variant_id, line.description, line.quantity,
+                     line.stock_qty_snapshot))
     for line in lines:
         pool = _line_pool(line)
         line.stock_warning = bool(

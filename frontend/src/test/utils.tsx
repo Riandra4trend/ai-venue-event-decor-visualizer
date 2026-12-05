@@ -7,7 +7,7 @@
  *   expect(api.calls[0]!.headers.get('X-Org-Id')).toBe('org-1');
  *
  * - `renderWithProviders` mounts the same providers as the app (React Query, i18n, auth, confirm dialogs,
- *   toasts) around a memory router. Auth is a static mock (`mockAuth`) — no network; role defaults to owner.
+ *   toasts) around a memory router. Auth is a static mock (`mockAuth`) with no network; role defaults to owner.
  * - `mockFetch` replaces `fetch` with a router of canned JSON responses and records every call.
  * - The UI language is `id` by default (as in the app); call `await i18n.changeLanguage('en')` to switch.
  */

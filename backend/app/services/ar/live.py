@@ -13,7 +13,7 @@ Authentication (query parameters, browsers cannot set WebSocket headers):
 
 The connection is accepted first and then closed with an application close code, so browsers see the
 code (a rejected handshake would only surface as 1006). Before closing, the server sends
-``{"type": "error", "error": {"code", "message", "details"}}``.
+``{"type": "error", "error": {"code", "message", "details", "request_id"}}``.
 
 ======  ==========================================================================================
 code    meaning
@@ -74,8 +74,10 @@ from starlette.concurrency import run_in_threadpool
 from starlette.websockets import WebSocket
 
 from app.core.deps import authenticate_access_token, build_org_context, resolve_share_context
-from app.core.errors import AppError, Forbidden, NotFound, Unauthorized
+from app.core.errors import AppError, Forbidden, NotFound, Unauthorized, public_details
 from app.core.i18n import match_locale, normalize_locale, parse_accept_language, t
+from app.core.logging import get_request_id
+from app.core.proxy import resolve_client_ip
 from app.core.timeutil import to_iso, utcnow
 from app.db.models.event import Scene
 from app.db.models.share import ShareLink
@@ -264,11 +266,13 @@ def close_code_for(error: AppError) -> int:
 
 def error_payload(code: str, locale: str | None, *, params: Mapping[str, Any] | None = None,
                   details: Any = None) -> dict[str, Any]:
-    return {"code": code, "message": t(code, locale, **dict(params or {})), "details": jsonable_encoder(details)}
+    return {"code": code, "message": t(code, locale, **dict(params or {})), "details": jsonable_encoder(details),
+            "request_id": get_request_id()}
 
 
 def _error_of(exc: AppError, locale: str | None) -> dict[str, Any]:
-    return {"code": exc.code, "message": exc.message(locale), "details": jsonable_encoder(exc.details)}
+    return {"code": exc.code, "message": exc.message(locale), "details": jsonable_encoder(public_details(exc)),
+            "request_id": get_request_id()}
 
 
 def _dumps(payload: Mapping[str, Any]) -> str:
@@ -515,7 +519,7 @@ async def serve_socket(websocket: WebSocket, scene_id: str) -> None:
     query = dict(websocket.query_params)
     headers = {k.lower(): v for k, v in websocket.headers.items()}
     fallback_locale = request_locale(query, headers) or normalize_locale(None)
-    ip = websocket.client.host if websocket.client else None
+    ip = resolve_client_ip(websocket)
     try:
         participant = await run_in_threadpool(authenticate_socket, scene_id, query, headers, ip)
     except AppError as exc:

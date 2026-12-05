@@ -1,16 +1,16 @@
 """Privacy service (ARCHITECTURE §5.10, DV-FR-03/72, UU PDP).
 
-* :func:`mask_people` — detect faces/people with the configured privacy provider (fallback chain:
+* :func:`mask_people`: detect faces/people with the configured privacy provider (fallback chain:
   ``gpu_http`` → ``yunet`` → ``haar``), pixelate + blur faces (box expanded 25 %) and, when
   ``PRIVACY_BLUR_PERSONS``, blur whole person boxes. Every uploaded image must pass through it **before**
-  it is stored; originals are never stored. If no detector can run, ``ProviderUnavailable`` is raised —
+  it is stored; originals are never stored. If no detector can run, ``ProviderUnavailable`` is raised:
   an image is never returned unmasked.
-* :func:`make_safe_image` — the only way to obtain a :class:`~app.ai.gemini.client.SafeImage` for Gemini;
+* :func:`make_safe_image`: the only way to obtain a :class:`~app.ai.gemini.client.SafeImage` for Gemini;
   refuses images without a successful masking report and re-checks for residual faces.
-* :func:`check_instruction` — rejects prompts asking to add or edit people/faces (EN + ID) while allowing
+* :func:`check_instruction`: rejects prompts asking to add or edit people/faces (EN + ID) while allowing
   decor vocabulary such as "meja tamu", "kursi pengantin", "guest tables" or "bride's chair".
-* :func:`regions_overlap_faces` / :func:`ensure_region_allowed` — region edits may not touch faces.
-* :data:`PEOPLE_NEGATIVE_PROMPT` / :func:`with_people_negative` — negative prompt terms for editors.
+* :func:`regions_overlap_faces` / :func:`ensure_region_allowed`: region edits may not touch faces.
+* :data:`PEOPLE_NEGATIVE_PROMPT` / :func:`with_people_negative`: negative prompt terms for editors.
 """
 
 from __future__ import annotations
@@ -247,13 +247,13 @@ def mask_people(rgb: Any, *, provider: str | None = None) -> tuple[np.ndarray, d
 # Gemini gate
 # ---------------------------------------------------------------------------------------------
 def _local_face_check(img: np.ndarray) -> list[Detection]:
-    from app.ai.privacy.detectors import detect_faces_haar, detect_faces_yunet, yunet_model_path
+    from app.ai.privacy.detectors import detect_faces_haar, detect_faces_yunet, log_yunet_fallback, yunet_model_path
 
     if yunet_model_path() is not None:
         try:
             return detect_faces_yunet(img)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            log_yunet_fallback(exc)
     return detect_faces_haar(img)
 
 

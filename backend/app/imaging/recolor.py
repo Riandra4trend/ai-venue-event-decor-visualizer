@@ -1,4 +1,4 @@
-"""Instant recolor — the canonical formula shared with the frontend (ARCHITECTURE §2.12, DV-FR-25).
+"""Instant recolor: the canonical formula shared with the frontend (ARCHITECTURE §2.12, DV-FR-25).
 
 The frontend implementation (``frontend/src/lib/recolor``, WebGL2 + Canvas2D) must match this module
 within ±2/255 per channel. The formula, for one recolor layer::

@@ -2,11 +2,11 @@
 
 ``create_setup_guide`` builds, for the chosen (default: approved) option:
 
-* **areas** — one per venue photo that shows the design (placements or a selected preview), plus one per
+* **areas**: one per venue photo that shows the design (placements or a selected preview), plus one per
   other area named by 3D placements or BOM lines; each with the selected preview (labeled "AI preview") and
   the original photo, the items to place with human-readable positions in English and Indonesian
   (:mod:`~app.services.quotes.positions`) and venue-frame coordinates, and the BOM lines of that area;
-* **checklist items** — one per placed-item group (``placement``) and one per BOM line (``material``) with
+* **checklist items**: one per placed-item group (``placement``) and one per BOM line (``material``) with
   ``quantity_planned``. Regenerating a guide carries the crew's progress (status, actual quantity, notes,
   photo) over to matching items of the new guide, which replaces the previous one (one live guide per event).
 
@@ -84,6 +84,7 @@ from app.services.quotes.positions import (
 )
 from app.services.quotes.proposal import format_date, selected_previews
 from app.storage import get_storage, join_key
+from app.storage.failures import log_storage_failure
 
 log = logging.getLogger(__name__)
 
@@ -409,7 +410,8 @@ def _url(key: str | None) -> str | None:
         return None
     try:
         return get_storage().url(key)
-    except Exception:  # noqa: BLE001 - an invalid key never breaks the guide
+    except Exception as exc:  # noqa: BLE001 - an invalid key never breaks the guide
+        log_storage_failure("sign", exc)
         return None
 
 
@@ -595,7 +597,8 @@ def _image_bytes(key: str | None) -> bytes | None:
         return None
     try:
         return get_storage().get(key)
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        log_storage_failure("read", exc)
         return None
 
 

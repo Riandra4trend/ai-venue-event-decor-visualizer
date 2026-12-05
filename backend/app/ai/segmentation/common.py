@@ -1,8 +1,8 @@
 """Shared helpers of the segmentation providers (no providers are registered here).
 
-* :class:`SegmentedZone` — a :class:`~app.ai.base.ZoneMask` with a ``meta`` dict (instance geometry,
+* :class:`SegmentedZone`: a :class:`~app.ai.base.ZoneMask` with a ``meta`` dict (instance geometry,
   estimated stage elevation, detector scores …).
-* :class:`WorkImage` / :func:`prepare_work_image` — the downscaled working copy (long side ≤ 640 px) with its
+* :class:`WorkImage` / :func:`prepare_work_image`: the downscaled working copy (long side ≤ 640 px) with its
   OKLab representation; every heuristic detector works at this resolution and masks are upscaled at the end.
 * Colour likelihoods: OKLab values are quantised into a 40×20×20 grid; :func:`colour_density` builds a
   Gaussian-smoothed histogram of a pixel set and :func:`llr_table` the clipped log-likelihood ratio of two

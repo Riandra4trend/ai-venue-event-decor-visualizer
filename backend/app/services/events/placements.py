@@ -46,6 +46,7 @@ from app.db.models.event import Event, PlacedItem, Scene
 from app.db.models.venue import Venue, VenuePhoto, Zone
 from app.services.access import photo_access_level
 from app.services.versioning import bump_revision
+from app.storage.failures import log_storage_failure
 
 SPACES: tuple[str, ...] = ("venue3d", "photo")
 OPS: tuple[str, ...] = ("item.add", "item.update", "item.remove")
@@ -516,7 +517,8 @@ def _url(key: str | None) -> str | None:
         from app.storage import get_storage
 
         return get_storage().url(key)
-    except Exception:  # invalid key / storage misconfigured: never break item payloads
+    except Exception as exc:  # invalid key / storage misconfigured: never break item payloads
+        log_storage_failure("sign", exc)
         return None
 
 

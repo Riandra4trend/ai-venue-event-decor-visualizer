@@ -1,4 +1,4 @@
-"""app.imaging.label — "AI preview" badge and XMP provenance (ARCHITECTURE §2.12, §5.8, DV-FR-70/73)."""
+"""app.imaging.label: "AI preview" badge and XMP provenance (ARCHITECTURE §2.12, §5.8, DV-FR-70/73)."""
 
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ def test_label_tiny_and_rgba_images() -> None:
 
 def test_label_unicode_text_is_printable() -> None:
     img = np.full((400, 600, 3), 30, np.uint8)
-    assert not np.array_equal(apply_label(img, "AI preview — draft…"), img)
+    assert not np.array_equal(apply_label(img, "AI preview \u2014 draft…"), img)
 
 
 def test_label_validation() -> None:

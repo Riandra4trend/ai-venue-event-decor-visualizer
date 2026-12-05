@@ -1,4 +1,4 @@
-"""Package B6 — clients, events, options (scenes), versions, placed items, compare, templates, calendar and
+"""Package B6: clients, events, options (scenes), versions, placed items, compare, templates, calendar and
 search (ARCHITECTURE §3 "B6"; PRD DV-FR-50, 52, 91, 92, 93, 94, 96).
 
 Permissions (§2.6): clients ``client.read`` / ``client.write`` / ``client.erase``; events ``event.read`` /
@@ -440,7 +440,7 @@ def global_search(
     db: DB,
     q: Annotated[str, Query(min_length=2, max_length=100, description="At least 2 characters")],
 ) -> dict[str, Any]:
-    """Search accessible venues, clients (only with ``client.read``) and events — top 10 each."""
+    """Search accessible venues, clients (only with ``client.read``) and events (top 10 each)."""
     text = q.strip()
     if len(text) < 2:
         raise ValidationFailed("events.search_too_short", params={"min_length": 2})

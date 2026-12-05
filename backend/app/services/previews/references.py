@@ -1,7 +1,7 @@
 """Catalog references of a preview (catalog mode, ARCHITECTURE §5.6): which items, where, and their cut-outs.
 
 Sources: the brief's ``catalog_matches``, the ``catalog_item_ids`` of brief elements (target zone = the
-element's zone key) and — except for region edits — the scene's photo placements of this photo
+element's zone key) and (except for region edits) the scene's photo placements of this photo
 (``PlacedItem.space == "photo"``: ``position = [u, v]``, ``scale = [s, …]``, ``rotation = [deg]``).
 Only the organization's own, non-deleted, active items are used; concept items are never references in
 catalog mode. The cut-out is the variant's image when the variant has one, else the item's design asset

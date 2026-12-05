@@ -14,8 +14,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import { create } from 'zustand';
-import { getErrorMessage } from '@/api/errors';
+import { getErrorMessage, serverErrorReference } from '@/api/errors';
 import { cn } from '@/lib/cn';
+import { ErrorReference } from './ErrorReference';
 import { Portal } from './Portal';
 
 export type ToastTone = 'success' | 'error' | 'info' | 'warning';
@@ -29,12 +30,15 @@ export interface ToastOptions {
   action?: { label: string; onClick: () => void };
   /** Merge with a visible toast that has the same id. */
   id?: string;
+  /** Request id shown under the message so users can quote it to support (server errors). */
+  reference?: string;
 }
 
 export interface ToastItem extends Required<Pick<ToastOptions, 'message' | 'tone' | 'duration'>> {
   id: string;
   title?: string;
   action?: ToastOptions['action'];
+  reference?: string;
   /** Bumped when a duplicate is merged (restarts the timer). */
   version: number;
 }
@@ -67,7 +71,7 @@ export const useToastStore = create<ToastState>()((set, get) => ({
     }
     counter += 1;
     const id = options.id ?? `toast-${Date.now().toString(36)}-${counter}`;
-    const item: ToastItem = { id, tone, duration, message: options.message, title: options.title, action: options.action, version: 0 };
+    const item: ToastItem = { id, tone, duration, message: options.message, title: options.title, action: options.action, reference: options.reference, version: 0 };
     set((s) => ({ toasts: [...s.toasts, item].slice(-MAX_TOASTS) }));
     return id;
   },
@@ -97,6 +101,7 @@ export const toast: ToastApi = {
     useToastStore.getState().push({
       ...options,
       message: typeof messageOrError === 'string' ? messageOrError : getErrorMessage(messageOrError),
+      reference: serverErrorReference(messageOrError) ?? undefined,
       tone: 'error',
     }),
   dismiss: (id) => useToastStore.getState().dismiss(id),
@@ -154,6 +159,7 @@ function ToastView({ item }: { item: ToastItem }) {
       <div className="min-w-0 flex-1 text-sm">
         {item.title && <p className="font-semibold text-fg">{item.title}</p>}
         <p className="break-words text-fg-muted">{item.message}</p>
+        {item.reference && <ErrorReference reference={item.reference} className="text-fg-subtle" />}
         {item.action && (
           <button
             type="button"

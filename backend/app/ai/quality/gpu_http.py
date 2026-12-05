@@ -1,6 +1,6 @@
 """Remote quality provider: SigLIP 2 similarity on the GPU server (``POST /v1/similarity``).
 
-The structure check always runs locally (classic SSIM + edge F1 — cheap and deterministic). Errors raise
+The structure check always runs locally (classic SSIM + edge F1, cheap and deterministic). Errors raise
 ``ProviderUnavailable`` so callers fall back to the classic similarity.
 """
 

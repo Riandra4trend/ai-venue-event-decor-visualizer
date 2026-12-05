@@ -17,6 +17,7 @@ from app.ai.licenses import commercial_status, enforce_commercial_license
 from app.ai.privacy.detectors import (
     detect_faces_haar,
     detect_faces_yunet,
+    log_yunet_fallback,
     merge_detections,
     yunet_model_path,
 )
@@ -32,8 +33,8 @@ def _local_faces(image: np.ndarray) -> list[Detection]:
     if yunet_model_path() is not None:
         try:
             return detect_faces_yunet(image)
-        except Exception:  # noqa: BLE001 - fall back to Haar
-            pass
+        except Exception as exc:  # noqa: BLE001 - fall back to Haar
+            log_yunet_fallback(exc)
     return detect_faces_haar(image)
 
 

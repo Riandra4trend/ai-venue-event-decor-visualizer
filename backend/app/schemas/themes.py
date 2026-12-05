@@ -3,7 +3,7 @@
 :class:`DesignBriefStructured` is the contract of ``DesignBrief.structured`` (ARCHITECTURE §4.8) consumed by
 B5 (previews), B6 (scenes/versions/templates), B8 (BOM density, proposal) and F2 (studio UI)::
 
-    {"version": 1, "title": "Red Romance — Jawa Modern", "locale": "id", "theme_key": "red_romance",
+    {"version": 1, "title": "Red Romance: Jawa Modern", "locale": "id", "theme_key": "red_romance",
      "style_tags": ["modern", "javanese"], "adat": "jawa", "mood": "evening",
      "palette": [{"hex": "#B3001B", "role": "primary", "name": "Merah mawar"}, ...],          # 2–7 colors
      "flowers": [{"type": "rose", "color_hex": "#B3001B", "density": "high"}],

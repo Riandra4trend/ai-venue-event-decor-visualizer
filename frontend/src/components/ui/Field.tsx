@@ -1,5 +1,5 @@
 /**
- * Field — label + control + hint + error, with ids and ARIA wired automatically.
+ * Field: label + control + hint + error, with ids and ARIA wired automatically.
  *
  *   <Field label={t('fields.email')} error={errors.email} required>
  *     <Input type="email" value={email} onChange={…} />

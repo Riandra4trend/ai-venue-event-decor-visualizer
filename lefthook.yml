@@ -1,0 +1,11 @@
+pre-push:
+  parallel: true
+  jobs:
+    - name: no em dashes
+      run: make dashes
+
+    - name: backend tests
+      run: make test-backend
+
+    - name: frontend typecheck + unit tests
+      run: make typecheck test-web

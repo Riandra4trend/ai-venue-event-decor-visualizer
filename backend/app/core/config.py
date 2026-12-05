@@ -12,7 +12,9 @@ Normalisation rules (so that every consumer sees the same values):
 * ``SECRET_KEY`` is **required** in production (≥ 32 chars). In development/test, when it is not set,
   a random key is generated once and persisted to ``DATA_DIR/secret.key`` (shared by the API process
   and a standalone worker, so signed URLs/tokens stay valid across restarts);
-* ``CORS_ORIGINS`` accepts a JSON list or a comma-separated string.
+* ``CORS_ORIGINS`` and ``TRUSTED_PROXY_IPS`` accept a JSON list or a comma-separated string;
+* an empty ``LOG_LEVEL`` means ``INFO`` in production and ``DEBUG`` elsewhere; an empty ``LOG_FORMAT``
+  means ``json`` in production and ``text`` elsewhere.
 
 When ``ENV=test`` is present in the process environment, ``backend/.env`` is ignored so that a
 developer's local configuration can never leak into the test-suite.
@@ -20,6 +22,7 @@ developer's local configuration can never leak into the test-suite.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import secrets
@@ -40,8 +43,33 @@ REPO_DIR: Path = BACKEND_DIR.parent
 
 SECRET_KEY_FILENAME = "secret.key"
 _MIN_PROD_SECRET_LEN = 32
+_LOG_LEVELS = {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"}
+_LOG_FORMATS = {"json", "text"}
+#: ``TRUSTED_PROXY_IPS`` entry that trusts every peer (only when the port is reachable through the proxy alone).
+ANY_PROXY = "*"
 
 Env = Literal["development", "test", "production"]
+
+
+def _split_list(value: Any, name: str) -> list[str]:
+    """A JSON list or a comma-separated string as a list of trimmed, non-empty strings."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return []
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+            except json.JSONDecodeError as exc:  # pragma: no cover - message only
+                raise ValueError(f"{name} is not valid JSON: {exc}") from exc
+            items = parsed if isinstance(parsed, list) else [parsed]
+        else:
+            items = text.split(",")
+    else:
+        items = list(value)
+    return [str(item).strip() for item in items if str(item).strip()]
 
 
 def _resolve_path(value: Any) -> Path:
@@ -103,6 +131,8 @@ class Settings(BaseSettings):
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173", "https://localhost:5173"]
     )
+    #: Peers (IPs or CIDR ranges, ``*`` for any) whose ``CF-Connecting-IP`` header names the real client.
+    TRUSTED_PROXY_IPS: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     # --- jobs ----------------------------------------------------------------------------------
     JOBS_EAGER: bool = False
@@ -156,7 +186,8 @@ class Settings(BaseSettings):
     # --- provenance & logging ------------------------------------------------------------------
     C2PA_CERT_PATH: str = ""
     C2PA_KEY_PATH: str = ""
-    LOG_LEVEL: str = "INFO"
+    LOG_LEVEL: str = ""
+    LOG_FORMAT: str = ""
 
     # ------------------------------------------------------------------------------------------
     # field normalisation
@@ -188,10 +219,31 @@ class Settings(BaseSettings):
     @field_validator("LOG_LEVEL", mode="before")
     @classmethod
     def _log_level(cls, v: Any) -> Any:
-        level = str(v or "INFO").strip().upper()
-        if level not in {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"}:
+        level = str(v or "").strip().upper()
+        if level and level not in _LOG_LEVELS:
             raise ValueError(f"invalid LOG_LEVEL {v!r}")
         return level
+
+    @field_validator("LOG_FORMAT", mode="before")
+    @classmethod
+    def _log_format(cls, v: Any) -> Any:
+        fmt = str(v or "").strip().lower()
+        if fmt and fmt not in _LOG_FORMATS:
+            raise ValueError(f"invalid LOG_FORMAT {v!r} (json or text)")
+        return fmt
+
+    @field_validator("TRUSTED_PROXY_IPS", mode="before")
+    @classmethod
+    def _trusted_proxies(cls, v: Any) -> list[str]:
+        entries = _split_list(v, "TRUSTED_PROXY_IPS")
+        for entry in entries:
+            if entry == ANY_PROXY:
+                continue
+            try:
+                ipaddress.ip_network(entry, strict=False)
+            except ValueError as exc:
+                raise ValueError(f"TRUSTED_PROXY_IPS entry {entry!r} is not an IP address or CIDR range") from exc
+        return entries
 
     @field_validator("DATA_DIR", "STORAGE_DIR", "MODELS_DIR", mode="before")
     @classmethod
@@ -223,23 +275,7 @@ class Settings(BaseSettings):
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def _cors(cls, v: Any) -> list[str]:
-        if v is None:
-            return []
-        if isinstance(v, str):
-            text = v.strip()
-            if not text:
-                return []
-            if text.startswith("["):
-                try:
-                    parsed = json.loads(text)
-                except json.JSONDecodeError as exc:  # pragma: no cover - message only
-                    raise ValueError(f"CORS_ORIGINS is not valid JSON: {exc}") from exc
-                items = parsed if isinstance(parsed, list) else [parsed]
-            else:
-                items = text.split(",")
-        else:
-            items = list(v)
-        return [str(o).strip().rstrip("/") for o in items if str(o).strip()]
+        return [origin.rstrip("/") for origin in _split_list(v, "CORS_ORIGINS")]
 
     @field_validator("DEFAULT_TIMEZONE", mode="before")
     @classmethod
@@ -253,6 +289,14 @@ class Settings(BaseSettings):
     @classmethod
     def _strip_secret(cls, v: Any) -> Any:
         return v.strip() if isinstance(v, str) else v
+
+    @model_validator(mode="after")
+    def _logging_defaults(self) -> Settings:
+        if not self.LOG_LEVEL:
+            self.LOG_LEVEL = "INFO" if self.ENV == "production" else "DEBUG"
+        if not self.LOG_FORMAT:
+            self.LOG_FORMAT = "json" if self.ENV == "production" else "text"
+        return self
 
     @model_validator(mode="after")
     def _secret_key(self) -> Settings:

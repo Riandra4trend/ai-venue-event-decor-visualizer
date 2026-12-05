@@ -1,4 +1,4 @@
-"""app.scripts.download_models — optional model files into MODELS_DIR (offline: fetch is injected)."""
+"""app.scripts.download_models: optional model files into MODELS_DIR (offline: fetch is injected)."""
 
 from __future__ import annotations
 

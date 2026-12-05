@@ -25,7 +25,7 @@ def _label(group: str, value: Any, locale: str) -> str:
 
 
 def element_phrase(element: Mapping[str, Any], locale: str = "en", *, with_notes: bool = True) -> str:
-    """``"<element>: <option labels>, <color names (#hex)>[ — notes]"`` (lower-case labels)."""
+    """``"<element>: <option labels>, <color names (#hex)>[ (notes)]"`` (lower-case labels)."""
     name = str(element.get("element"))
     definition = ELEMENTS.get(name)
     params = dict(element.get("params") or {})
@@ -54,7 +54,7 @@ def element_phrase(element: Mapping[str, Any], locale: str = "en", *, with_notes
         _label("ElementType", name, locale).lower()
     notes = element.get("notes")
     if with_notes and isinstance(notes, str) and notes.strip():
-        text += f" — {notes.strip()}"
+        text += f" ({notes.strip()})"
     return text
 
 

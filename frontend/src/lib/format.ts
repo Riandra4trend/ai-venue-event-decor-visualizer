@@ -7,11 +7,12 @@
  *   `setDefaultTimeZone(org.timezone)`). Date-only values (`2026-10-05`, e.g. Event.event_date) are calendar
  *   dates and never shift across timezones. Naive ISO date-times (no offset) are treated as UTC, matching
  *   the backend convention (§2.2).
- * - Invalid/missing inputs render a placeholder (`—`) instead of "NaN" or "Invalid Date".
+ * - Invalid/missing inputs render a placeholder (`NOT_SET`, a plain hyphen) instead of "NaN" or "Invalid Date".
  */
 import i18n, { getLocale, intlLocale } from '@/i18n';
 
-export const PLACEHOLDER = '—';
+export const NOT_SET = '-';
+export const PLACEHOLDER = NOT_SET;
 export const DEFAULT_TIME_ZONE = 'Asia/Jakarta';
 
 let defaultTimeZone = DEFAULT_TIME_ZONE;

@@ -313,7 +313,7 @@ def test_per_placement_grouped_by_item_variant_and_area(client, db, owner):
     assert red["quantity"] == 2 and red["area_label"] == "aisle" and red["area_name"] == "Aisle"
     assert len(red["basis"]["placement_ids"]) == 2
     assert red["basis"]["formula"]["en"] == "Placed 2× in the design = 2 pcs"
-    variant_line = line_of(bom, "Red Rose Arch — Putih")
+    variant_line = line_of(bom, "Red Rose Arch (Putih)")
     assert variant_line["quantity"] == 1 and variant_line["unit_price"] == 2_750_000
     assert variant_line["variant_id"] == white.id
     stands = [line for line in bom["lines"] if line["description"] == "Standing Bunga"]
@@ -394,7 +394,7 @@ def test_stock_warnings_use_variant_stock_and_pool_totals(client, db, owner):
     bom = _bom(client, owner, w.event.id, **{"Accept-Language": "en"})
     cp = line_of(bom, "Centerpiece")
     assert cp["stock_qty_snapshot"] == 20 and cp["stock_warning"] is True
-    gold_line = line_of(bom, "Vas — Emas")
+    gold_line = line_of(bom, "Vas (Emas)")
     assert gold_line["stock_qty_snapshot"] == 50 and gold_line["stock_warning"] is False
     assert all(line["stock_warning"] for line in bom["lines"] if line["description"] == "Standing")  # 4 > 3
     short = {x["item_id"]: x for x in bom["warnings"] if x["code"] == "bom.warning.stock_short"}
@@ -654,3 +654,11 @@ def test_bom_survives_a_brief_without_structure(client, db, owner):
     bom = _bom(client, owner, w.event.id)
     assert bom["lines"] == []
     assert {x["code"] for x in bom["warnings"]} == {"bom.warning.item_unavailable", "bom.warning.empty"}
+
+
+def test_item_name_of_reads_current_and_legacy_display_names() -> None:
+    from app.services.quotes.bom import item_name_of
+
+    assert item_name_of("Red Rose Arch (Merah)", "v1") == "Red Rose Arch"
+    assert item_name_of("Arch (large)", None) == "Arch (large)"
+    assert item_name_of("Vas \u2014 Emas", "v2") == "Vas"

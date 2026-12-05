@@ -1,7 +1,7 @@
 /**
  * Minimal branded shell for pages without login (login/register, client share links `/s/:token`).
  * Mobile-first: compact header with the language switcher, content, small footer. On share links the
- * logo leads back to the share page itself — never to the vendor login.
+ * logo leads back to the share page itself, never to the vendor login.
  */
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';

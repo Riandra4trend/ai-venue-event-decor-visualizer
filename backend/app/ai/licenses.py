@@ -3,7 +3,7 @@ production").
 
 ``MODEL_LICENSES`` maps a canonical model id to its license. ``commercial_ok`` is ``True`` (cleared for
 commercial use), ``False`` (non-commercial / research / restrictive terms) or ``None`` (terms must be
-verified per checkpoint before production use — treated like ``False`` by the enforcement).
+verified per checkpoint before production use; treated like ``False`` by the enforcement).
 
 Every heavy provider calls :func:`enforce_commercial_license` before loading or using a model: in
 ``ENV=production`` anything whose ``commercial_ok`` is not ``True`` (including unknown ids) raises
@@ -110,7 +110,7 @@ MODEL_LICENSES: dict[str, ModelLicense] = {
     "pixal3d": ModelLicense("MIT", True, "Pixel-aligned image-to-3D alternative.", "Pixal3D", "", ()),
     "hunyuan3d-2.1": ModelLicense(
         "Tencent Hunyuan 3D Community License", False,
-        "Excludes the EU, UK and South Korea and caps monthly users — evaluation only.",
+        "Excludes the EU, UK and South Korea and caps monthly users; evaluation only.",
         "Hunyuan3D 2.1", "", ("tencent/hunyuan3d-2.1", "hunyuan3d-2", "hunyuan3d"),
     ),
     "sam3d-objects": ModelLicense(
@@ -185,7 +185,7 @@ MODEL_LICENSES: dict[str, ModelLicense] = {
     # --- hosted LLM ---------------------------------------------------------------------------------
     "gemini-3.8-flash": ModelLicense(
         "Gemini API Terms of Service", True,
-        "Hosted service. Free tier: content may be used to improve Google products — only people-masked "
+        "Hosted service. Free tier: content may be used to improve Google products, so only people-masked "
         "images are sent, and only with the organization's consent.",
         "Gemini 3.8 Flash", "https://ai.google.dev/gemini-api/terms", (),
     ),
@@ -234,7 +234,7 @@ def get_license(model_id: str) -> ModelLicense | None:
 
 
 def commercial_status(model_id: str) -> tuple[bool, str]:
-    """``(allowed_here, reason)`` under the current settings — never raises (for ``is_available``)."""
+    """``(allowed_here, reason)`` under the current settings; never raises (for ``is_available``)."""
     settings = get_settings()
     lic = get_license(model_id)
     if settings.ENV != "production":

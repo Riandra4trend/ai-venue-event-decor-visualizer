@@ -4,7 +4,7 @@
  *   import type { components, Schema } from '@/api/schema';
  *   type VenueOut = components['schemas']['VenueOut'];   // or: Schema<'VenueOut'>
  *
- * `openapi.gen.d.ts` is the raw openapi-typescript output — refresh it with `npm run gen:api` whenever the
+ * `openapi.gen.d.ts` is the raw openapi-typescript output; refresh it with `npm run gen:api` whenever the
  * backend re-exports `docs/openapi.json`; never edit it by hand. This wrapper keeps the import path stable
  * and makes the types *progressive*: every schema, path and operation present in the document is typed
  * exactly, while names the document does not define yet resolve to `any`. Feature code can therefore be

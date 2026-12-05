@@ -6,10 +6,10 @@ Available only when ``torch`` and ``diffusers`` import, CUDA is present and the 
 
 Pipelines (diffusers 0.40) are loaded lazily, once, after :func:`enforce_commercial_license`:
 
-* ``QwenImageEditPlusPipeline`` (``Qwen/Qwen-Image-Edit-2511``) — called with ``image=[photo, *refs]``,
+* ``QwenImageEditPlusPipeline`` (``Qwen/Qwen-Image-Edit-2511``): called with ``image=[photo, *refs]``,
   ``prompt``, ``negative_prompt``, ``true_cfg_scale``, ``num_inference_steps``, ``height``/``width``,
   ``generator``;
-* ``Flux2KleinPipeline`` (``black-forest-labs/FLUX.2-klein-4B``) — ``image=[photo, *refs]``, ``prompt``,
+* ``Flux2KleinPipeline`` (``black-forest-labs/FLUX.2-klein-4B``): ``image=[photo, *refs]``, ``prompt``,
   ``guidance_scale``, ``num_inference_steps``, ``height``/``width``, ``generator`` (no negative prompt).
 
 Outputs are resized to the working size; the structure check / paste-back of the pipeline keeps the

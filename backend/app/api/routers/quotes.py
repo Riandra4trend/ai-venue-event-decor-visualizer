@@ -1,4 +1,4 @@
-"""B8 — bill of materials, availability, quotes, proposal PDF, setup guide & checklist (DV-FR-60..64).
+"""B8: bill of materials, availability, quotes, proposal PDF, setup guide & checklist (DV-FR-60..64).
 
 Permissions (§2.6): BOM writes and setup-guide creation need ``quote.write`` **or** ``scene.write``; BOM and
 quote reads need ``quote.read``; quote writes ``quote.write``; setup guide reads ``setup.read``; checklist

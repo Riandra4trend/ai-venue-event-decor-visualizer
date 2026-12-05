@@ -35,7 +35,7 @@ export function writeString(key: string, value: string | null, kind: StorageKind
     if (value === null) store.removeItem(key);
     else store.setItem(key, value);
   } catch {
-    /* quota exceeded / private mode — persistence is best effort */
+    /* quota exceeded / private mode: persistence is best effort */
   }
 }
 
@@ -59,7 +59,7 @@ export function writeJSON(key: string, value: unknown, kind: StorageKind = 'loca
   try {
     writeString(key, JSON.stringify(value), kind);
   } catch {
-    /* unserializable value — ignore */
+    /* unserializable value: ignore */
   }
 }
 

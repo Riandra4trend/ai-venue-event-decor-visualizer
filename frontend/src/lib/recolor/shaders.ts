@@ -3,7 +3,7 @@
  * constants as the CPU path (`@/lib/color`), so both implement ARCHITECTURE §2.12 identically.
  *
  * Every zone takes its shading from the ORIGINAL pixel (`u_image`) and blends onto the running result
- * (`u_input`: the image itself in the first pass, the previous pass output afterwards) — the same
+ * (`u_input`: the image itself in the first pass, the previous pass output afterwards), with the same
  * semantics as the backend's `recolor_many`. Up to MAX_ZONES_PER_PASS zones are applied per pass; sampler
  * arrays may only be indexed with constant expressions in GLSL ES 3.00, so the per-zone calls are unrolled.
  */

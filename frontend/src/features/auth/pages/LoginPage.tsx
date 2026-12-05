@@ -2,9 +2,10 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { LogIn, Mail } from 'lucide-react';
-import { getErrorMessage, isApiError } from '@/api/errors';
+import { getErrorMessage, isApiError, serverErrorReference } from '@/api/errors';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { ErrorReference } from '@/components/ui/ErrorReference';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { LoadingBlock } from '@/components/ui/Spinner';
@@ -27,6 +28,7 @@ export default function LoginPage() {
   const [values, setValues] = useState<LoginValues>({ email: '', password: '' });
   const [errors, setErrors] = useState<FieldErrors<keyof LoginValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [formReference, setFormReference] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -45,6 +47,7 @@ export default function LoginPage() {
     const errs = validateLogin(values, t);
     setErrors(errs);
     setFormError(null);
+    setFormReference(null);
     if (errs.email) return emailRef.current?.focus();
     if (errs.password) return passwordRef.current?.focus();
     setSubmitting(true);
@@ -53,6 +56,7 @@ export default function LoginPage() {
       navigate(next, { replace: true });
     } catch (err) {
       setSubmitting(false);
+      setFormReference(serverErrorReference(err));
       if (isApiError(err)) {
         const fields = err.fieldErrors();
         if (err.isValidation && (fields.email || fields.password)) {
@@ -85,7 +89,12 @@ export default function LoginPage() {
     >
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate aria-busy={submitting || undefined}>
         {expired && !formError && <Alert tone="warning">{t('login.sessionExpired')}</Alert>}
-        {formError && <Alert tone="danger">{formError}</Alert>}
+        {formError && (
+          <Alert tone="danger">
+            {formError}
+            {formReference && <ErrorReference reference={formReference} />}
+          </Alert>
+        )}
         <Field label={t('fields.email')} error={errors.email} required>
           <Input
             ref={emailRef}

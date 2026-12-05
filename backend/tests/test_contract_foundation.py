@@ -611,6 +611,7 @@ SETTINGS_DEFAULTS: dict[str, Any] = {
     "PUBLIC_BASE_URL": "http://localhost:8100",
     "FRONTEND_BASE_URL": "http://localhost:5173",
     "CORS_ORIGINS": ["http://localhost:5173", "https://localhost:5173"],
+    "TRUSTED_PROXY_IPS": [],
     "JOBS_EAGER": False,
     "WORKER_IN_PROCESS": True,
     "WORKER_CONCURRENCY": 2,
@@ -648,7 +649,8 @@ SETTINGS_DEFAULTS: dict[str, Any] = {
     "DEFAULT_TAX_RATE_BP": 1100,
     "C2PA_CERT_PATH": "",
     "C2PA_KEY_PATH": "",
-    "LOG_LEVEL": "INFO",
+    "LOG_LEVEL": "",
+    "LOG_FORMAT": "",
 }
 
 

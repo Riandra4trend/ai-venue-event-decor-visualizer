@@ -1,4 +1,4 @@
-"""B8 proposal (DV-FR-61): job ``quote.proposal`` — Gemini *lite* text through a fake SDK client (prompt without
+"""B8 proposal (DV-FR-61): job ``quote.proposal``: Gemini *lite* text through a fake SDK client (prompt without
 prices or quantities, money sentences stripped), bilingual template fallback, the PDF (valid, extractable text,
 previews with "before" photos, BOM, totals, terms, disclaimer, page numbers), superseding, failures, roles."""
 

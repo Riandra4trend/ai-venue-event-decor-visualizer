@@ -1,0 +1,122 @@
+name: decor-visualizer
+
+x-backend-settings: &backend-settings
+  ACCESS_TOKEN_TTL_MIN:
+  REFRESH_TOKEN_TTL_DAYS:
+  SIGNED_URL_TTL_SEC:
+  WORKER_CONCURRENCY:
+  JOB_STALE_SEC:
+  JOB_MAX_ATTEMPTS:
+  MAX_UPLOAD_MB:
+  MAX_IMAGE_SIDE:
+  PREVIEW_SIZE:
+  GEMINI_API_KEY:
+  GEMINI_MODEL_FLASH:
+  GEMINI_MODEL_LITE:
+  GEMINI_TIER:
+  GEMINI_TIMEOUT_SEC:
+  AI_SEGMENTATION:
+  AI_DEPTH:
+  AI_EDIT:
+  AI_UPSCALE:
+  AI_PRIVACY:
+  AI_CUTOUT:
+  AI_MODEL3D:
+  AI_QUALITY:
+  GPU_SERVER_URL:
+  GPU_SERVER_TOKEN:
+  GPU_TIMEOUT_SEC:
+  ALLOW_NONCOMMERCIAL_MODELS:
+  STRUCTURE_SSIM_MIN:
+  STRUCTURE_EDGE_F1_MIN:
+  STRUCTURE_MAX_RETRIES:
+  PRIVACY_BLUR_PERSONS:
+  RATE_LIMIT_PUBLIC_PER_MIN:
+  RATE_LIMIT_LOGIN_PER_MIN:
+  DEFAULT_LOCALE:
+  DEFAULT_TIMEZONE:
+  DEFAULT_TAX_RATE_BP:
+  C2PA_CERT_PATH:
+  C2PA_KEY_PATH:
+  LOG_LEVEL:
+
+x-backend-environment: &backend-environment
+  <<: *backend-settings
+  ENV: production
+  SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env, at least 32 characters}
+  DATABASE_URL: postgresql+psycopg://decor:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/decor
+  DATA_DIR: /data
+  STORAGE_BACKEND: local
+  STORAGE_DIR: /data/storage
+  MODELS_DIR: /data/models
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8100}
+  FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:5173}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+  JOBS_EAGER: "false"
+  WORKER_IN_PROCESS: "false"
+  LOG_FORMAT: ${LOG_FORMAT:-json}
+
+x-backend: &backend
+  build:
+    context: ./backend
+    args:
+      APP_VERSION:
+  image: decor-visualizer-api:${APP_VERSION:-local}
+  restart: unless-stopped
+  stop_grace_period: 30s
+  environment: *backend-environment
+  volumes:
+    - decor-data:/data
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: decor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: decor
+    volumes:
+      - decor-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U decor -d decor"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  init-db:
+    <<: *backend
+    restart: "no"
+    command: ["python", "-m", "app.scripts.init_db"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+  api:
+    <<: *backend
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8100:8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/api/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.jobs.worker"]
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+
+volumes:
+  decor-data:
+  decor-postgres:

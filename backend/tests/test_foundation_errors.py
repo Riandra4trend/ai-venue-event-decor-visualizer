@@ -1,4 +1,4 @@
-"""Error envelope, localization (id/en), 422 shape, hidden 500s, request ids."""
+"""Error envelope, localization (id/en), 422 shape, hidden 500s and 5xx details, request ids."""
 
 from __future__ import annotations
 
@@ -76,11 +76,13 @@ def mini() -> TestClient:
 
 
 def test_app_error_envelope_and_localization(mini):
-    default = mini.get("/missing")
+    default = mini.get("/missing", headers={"X-Request-ID": "req-404"})
     assert default.status_code == 404
     assert default.json() == {
-        "error": {"code": "test.widget_missing", "message": "Widget A tidak ditemukan", "details": {"id": 7}}
+        "error": {"code": "test.widget_missing", "message": "Widget A tidak ditemukan", "details": {"id": 7},
+                  "request_id": "req-404"}
     }
+    assert default.headers["x-request-id"] == "req-404"
     english = mini.get("/missing", headers={"Accept-Language": "en-GB,en;q=0.9"})
     assert english.json()["error"]["message"] == "Widget A not found"
     query_wins = mini.get("/missing?lang=id", headers={"Accept-Language": "en"})
@@ -98,7 +100,7 @@ def test_status_specific_errors(mini):
     unknown = mini.get("/unknown-code")
     assert unknown.status_code == 418
     assert unknown.json()["error"] == {"code": "some.unregistered_code", "message": "some.unregistered_code",
-                                       "details": None}
+                                       "details": None, "request_id": unknown.headers["x-request-id"]}
     http = mini.get("/http-exc")
     assert http.status_code == 403 and http.json()["error"]["code"] == "auth.forbidden"
 
@@ -108,9 +110,11 @@ def test_validation_error_shape(mini):
     assert response.status_code == 422
     error = response.json()["error"]
     assert error["code"] == "validation_error"
-    assert error["message"] == "Some fields are invalid. Please check your input."
+    assert error["message"] == "Some fields need your attention."
     assert error["details"][0]["loc"] == ["body", "count"]
     assert set(error["details"][0]) == {"loc", "msg", "type"}
+    assert error["details"][0] == {"loc": ["body", "count"], "msg": "Enter a whole number.", "type": "int_parsing"}
+    assert error["request_id"] == response.headers["x-request-id"]
     malformed = mini.post("/validate", content=b"{not json", headers={"Content-Type": "application/json"})
     assert malformed.status_code == 422 and malformed.json()["error"]["code"] == "validation_error"
 
@@ -122,15 +126,16 @@ def test_unhandled_errors_are_hidden(caplog):
     assert response.json() == {
         "error": {
             "code": "internal_error",
-            "message": "Something went wrong on our side. Please try again.",
+            "message": "The server ran into a problem. Please try again later.",
             "details": None,
+            "request_id": "req-123",
         }
     }
     assert "hunter2" not in response.text
     assert response.headers["x-request-id"] == "req-123"
     assert any("Unhandled error" in r.getMessage() and r.exc_info for r in caplog.records)
     indonesian = client.get("/boom")
-    assert indonesian.json()["error"]["message"] == "Terjadi kesalahan di sistem kami. Silakan coba lagi."
+    assert indonesian.json()["error"]["message"] == "Server mengalami masalah. Silakan coba beberapa saat lagi."
 
 
 def test_unhandled_errors_reraise_in_test_mode():
@@ -183,13 +188,14 @@ def test_error_classes_defaults():
     assert ProviderUnavailable("x").status == 503
     assert NotFound("x", status=410).status == 410
     err = AppError("x.y", "validation_error", 400, {"a": 1}, [1])
-    assert err.to_dict("en")["message"] == "Some fields are invalid. Please check your input."
+    assert err.to_dict("en")["message"] == "Some fields need your attention."
 
 
 def test_real_app_unknown_route_and_method(client):
     missing = client.get(f"{API}/definitely-not-here", headers={"Accept-Language": "en"})
     assert missing.status_code == 404
-    assert missing.json() == {"error": {"code": "not_found", "message": "Not found.", "details": None}}
+    assert missing.json() == {"error": {"code": "not_found", "message": "We could not find what you were looking for.",
+                                        "details": None, "request_id": missing.headers["x-request-id"]}}
     wrong_method = client.delete(f"{API}/auth/login")
     assert wrong_method.status_code == 405
     assert wrong_method.json()["error"]["code"] == "method_not_allowed"
@@ -212,3 +218,53 @@ def test_real_app_gzip_for_api_not_files(client):
     response = client.get(f"{API}/meta/enums", headers={"Accept-Encoding": "gzip"})
     assert response.status_code == 200
     assert response.headers.get("content-encoding") == "gzip"
+
+
+def test_validation_messages_are_localized_from_the_pydantic_type(mini):
+    indonesian = mini.post("/validate", json={"count": "many"})
+    assert indonesian.json()["error"]["details"][0]["msg"] == "Masukkan bilangan bulat."
+    missing = mini.post("/validate", json={}, headers={"Accept-Language": "en"})
+    assert missing.json()["error"]["details"][0] == {"loc": ["body", "count"], "msg": "This field is required.",
+                                                     "type": "missing"}
+
+
+def test_server_error_details_are_reduced_to_public_keys(caplog):
+    app = _mini_app()
+
+    @app.get("/provider-down")
+    def provider_down() -> None:
+        raise ProviderUnavailable(
+            "ai.provider_unavailable",
+            params={"kind": "edit"},
+            details={"kind": "edit", "providers": [{"name": "gpu_http", "reason": "not_configured"}],
+                     "path": "/v1/edit", "reason": "GPU_SERVER_URL is not set", "error": {"detail": "provider body"}},
+        )
+
+    response = TestClient(app).get("/provider-down", headers={"Accept-Language": "en"})
+    assert response.status_code == 503
+    body = response.json()["error"]
+    assert body["details"] == {"kind": "edit", "providers": [{"name": "gpu_http", "reason": "not_configured"}]}
+    assert "GPU_SERVER_URL" not in response.text and "/v1/edit" not in response.text
+    assert "provider body" not in response.text
+    logged = [r.getMessage() for r in caplog.records if r.name == "app.errors"]
+    assert any("GPU_SERVER_URL is not set" in m and "/provider-down" in m for m in logged)
+
+
+def test_public_details_keeps_client_errors_unchanged():
+    from app.core.errors import public_details
+
+    assert public_details(NotFound("x", details={"id": 1})) == {"id": 1}
+    assert public_details(ProviderUnavailable("x", details={"reason": "secret"})) is None
+    assert public_details(ProviderUnavailable("x", details=["raw"])) is None
+    assert public_details(ProviderUnavailable("x")) is None
+
+
+def test_http_exception_details_are_hidden_above_500():
+    app = _mini_app()
+
+    @app.get("/upstream")
+    def upstream() -> None:
+        raise HTTPException(status_code=503, detail={"upstream": "http://10.0.0.5:9000/v1/edit"})
+
+    body = TestClient(app).get("/upstream").json()["error"]
+    assert body["code"] == "provider_unavailable" and body["details"] is None

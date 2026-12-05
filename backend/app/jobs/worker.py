@@ -20,6 +20,7 @@ import threading
 import time
 
 from app.core.config import get_settings
+from app.core.log_throttle import LogThrottle, log_throttled
 from app.jobs.queue import (
     claim_next,
     current_generation,
@@ -34,6 +35,8 @@ from app.jobs.queue import (
 from app.jobs.registry import autodiscover
 
 log = logging.getLogger("app.jobs.worker")
+#: The loops below retry every few seconds while the database is down: one error line per minute each.
+_LOOP_ERRORS = LogThrottle(60.0)
 
 
 class Worker:
@@ -161,7 +164,7 @@ class Worker:
                 job_id = claim_next(self.worker_id, types=self.types)
                 backoff = self.poll_interval
             except Exception:
-                log.exception("claiming a job failed")
+                log_throttled(log, _LOOP_ERRORS, "claim", logging.ERROR, "claiming a job failed", exc_info=True)
                 self._stop.wait(backoff)
                 backoff = min(backoff * 2, 30.0)
                 continue
@@ -181,7 +184,7 @@ class Worker:
             try:
                 heartbeat(self.worker_id, ids)
             except Exception:
-                log.exception("heartbeat failed")
+                log_throttled(log, _LOOP_ERRORS, "heartbeat", logging.ERROR, "heartbeat failed", exc_info=True)
 
     def _maintenance_loop(self) -> None:
         while not self._stop.wait(self.recover_interval):
@@ -190,7 +193,7 @@ class Worker:
                 if recovered:
                     log.info("recovered %s stale job(s)", recovered)
             except Exception:
-                log.exception("stale job recovery failed")
+                log_throttled(log, _LOOP_ERRORS, "recover", logging.ERROR, "stale job recovery failed", exc_info=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -203,11 +206,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     from app.core.i18n import load_message_modules
-    from app.core.logging import setup_logging
+    from app.core.logging import SERVICE_WORKER, setup_logging
+    from app.core.version import app_version
     from app.db.session import init_db
 
     settings = get_settings()
-    setup_logging(settings.LOG_LEVEL)
+    setup_logging(settings.LOG_LEVEL, settings.LOG_FORMAT, service=SERVICE_WORKER, env=settings.ENV)
+    log.info("%s %s starting (env %s)", SERVICE_WORKER, app_version(), settings.ENV, extra={"event": "worker.startup"})
     load_message_modules()
     if not settings.is_production:
         init_db()

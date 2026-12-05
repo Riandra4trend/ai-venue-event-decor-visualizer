@@ -3,7 +3,7 @@
 Conventions
 -----------
 * All array functions are vectorized NumPy and accept any shape ``(..., 3)``; channel values are floats
-  in ``0..1`` (integer arrays are converted to float *without* rescaling — pass ``rgb / 255``).
+  in ``0..1`` (integer arrays are converted to float *without* rescaling; pass ``rgb / 255``).
 * ``rgb_to_oklab`` / ``oklab_to_rgb`` work on **linear** sRGB (Björn Ottosson's
   ``linear_srgb_to_oklab``), exactly as used by the canonical recolor formula
   ``lab = oklab(linear(rgb / 255))``. Use :func:`srgb_to_oklab` / :func:`oklab_to_srgb` for
@@ -329,7 +329,7 @@ def extract_palette(
 # ---------------------------------------------------------------------------------------------
 # color names (EN + ID)
 # ---------------------------------------------------------------------------------------------
-#: (hex, English name, Indonesian name) — decor-oriented vocabulary.
+#: (hex, English name, Indonesian name): decor-oriented vocabulary.
 NAMED_COLORS: tuple[tuple[str, str, str], ...] = (
     ("#FFFFFF", "white", "putih"),
     ("#FFFFF0", "ivory", "gading"),

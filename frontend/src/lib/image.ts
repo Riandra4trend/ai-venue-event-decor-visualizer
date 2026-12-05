@@ -238,7 +238,7 @@ export function base64ToBlob(base64: string, type = 'application/octet-stream'):
   return new Blob([bytes], { type: mime });
 }
 
-/** HEIC/HEIF photos (iPhone) — accepted by the backend but not previewable outside Safari. */
+/** HEIC/HEIF photos (iPhone): accepted by the backend but not previewable outside Safari. */
 export function isHeic(file: Pick<File, 'name' | 'type'>): boolean {
   return /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
 }

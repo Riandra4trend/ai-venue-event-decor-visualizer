@@ -1,5 +1,5 @@
-"""Shared helpers of the B8 (quotes) test-suite — ORM factories for rows owned by other packages, a small PDF
-text extractor — plus the check that every error code / message of package B8 is bilingual."""
+"""Shared helpers of the B8 (quotes) test-suite: ORM factories for rows owned by other packages, a small PDF
+text extractor, plus the check that every error code / message of package B8 is bilingual."""
 
 from __future__ import annotations
 

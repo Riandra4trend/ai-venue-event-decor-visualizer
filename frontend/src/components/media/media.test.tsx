@@ -10,7 +10,7 @@ describe('AIImage', () => {
     expect(screen.getByAltText('Pelaminan merah')).toBeInTheDocument();
     expect(screen.getByText('Pratinjau AI')).toBeInTheDocument();
     rerender(<AIImage src="/files/p.png" alt="Inspirasi" variant="inspiration" />);
-    expect(screen.getByText('Inspirasi — bukan dari katalog')).toBeInTheDocument();
+    expect(screen.getByText('Inspirasi, bukan dari katalog')).toBeInTheDocument();
     rerender(<AIImage src="/files/venue.jpg" alt="Foto asli" variant="none" />);
     expect(screen.queryByText('Pratinjau AI')).toBeNull();
     await i18n.changeLanguage('en');
@@ -77,7 +77,7 @@ describe('ImagePins', () => {
         )}
       />,
     );
-    const box = screen.getByRole('application', { name: 'Opsi A — Taruh penanda di sini' });
+    const box = screen.getByRole('application', { name: 'Opsi A: Taruh penanda di sini' });
     expect(box).toHaveAccessibleDescription(/Klik pada gambar/);
     box.focus();
     await user.keyboard('{ArrowRight}{ArrowDown}{Shift>}{ArrowDown}{/Shift}{Enter}');

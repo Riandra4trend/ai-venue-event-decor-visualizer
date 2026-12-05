@@ -9,8 +9,9 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ErrorReference } from '@/components/ui/ErrorReference';
 import { LoadingBlock } from '@/components/ui/Spinner';
-import { getErrorMessage } from '@/api/errors';
+import { getErrorMessage, serverErrorReference } from '@/api/errors';
 import { useAuth } from '@/lib/auth/hooks';
 import type { Permission } from '@/lib/permissions';
 import { Forbidden } from './pages/Forbidden';
@@ -40,13 +41,19 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (auth.status === 'loading') return <FullPageLoader />;
   if (auth.status === 'error') {
+    const reference = serverErrorReference(auth.bootError);
     return (
       <StatusPage
         className="min-h-dvh"
         tone="danger"
         icon={<WifiOff />}
         title={t('pages.error.title')}
-        message={getErrorMessage(auth.bootError)}
+        message={
+          <>
+            {getErrorMessage(auth.bootError)}
+            {reference && <ErrorReference reference={reference} />}
+          </>
+        }
         actions={
           <Button onClick={auth.retry} leftIcon={<RefreshCw className="size-4" aria-hidden="true" />}>
             {t('actions.retry')}

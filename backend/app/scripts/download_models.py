@@ -9,11 +9,11 @@ Examples::
     python -m app.scripts.download_models --from-dir /mnt/usb/models   # offline install (copy + verify)
     python -m app.scripts.download_models --dir ./data/models          # another target directory
 
-Models (all optional — every AI capability has a CPU fallback without them):
+Models (all optional, every AI capability has a CPU fallback without them):
 
-* ``yunet`` — OpenCV Zoo face detector ``face_detection_yunet_2023mar.onnx`` (MIT). Enables the
+* ``yunet``: OpenCV Zoo face detector ``face_detection_yunet_2023mar.onnx`` (MIT). Enables the
   ``yunet`` privacy provider (more accurate than the bundled Haar cascades).
-* ``fsrcnn-x2`` — ``FSRCNN_x2.pb`` for ``cv2.dnn_superres`` (Apache-2.0): CPU 2× detail upscaling.
+* ``fsrcnn-x2``: ``FSRCNN_x2.pb`` for ``cv2.dnn_superres`` (Apache-2.0): CPU 2× detail upscaling.
 
 Every file has a pinned size and SHA-256. Downloads stream to ``<name>.part`` in the target directory and
 are moved into place atomically only after verification, so an interrupted or tampered download never
@@ -50,7 +50,7 @@ class ModelFile:
     size: int  # exact size in bytes
     license_id: str  # entry in app.ai.licenses.MODEL_LICENSES
     description: str
-    loader: str  # "yunet" | "tensorflow" — OpenCV load check
+    loader: str  # "yunet" | "tensorflow": OpenCV load check
 
 
 MODEL_FILES: dict[str, ModelFile] = {

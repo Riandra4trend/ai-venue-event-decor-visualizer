@@ -1,4 +1,4 @@
-"""app.ai.licenses — model license register and commercial-use enforcement (ARCHITECTURE §2.9)."""
+"""app.ai.licenses: model license register and commercial-use enforcement (ARCHITECTURE §2.9)."""
 
 from __future__ import annotations
 

@@ -2,13 +2,13 @@
 
 * ``POST /previews`` (``ai.generate``; photo access ≥ use) → ``{generation, job}`` (202; poll the job or
   ``GET /previews/{id}``)
-* ``GET /previews/{generation_id}`` — request, status, timing and images
-* ``GET /photos/{photo_id}/previews?scene_id=&kind=`` — the organization's images of a photo (paginated)
-* ``GET|DELETE /images/{image_id}`` — one image (labeled URLs only) / soft delete (409 while an option uses it)
-* ``POST /images/{image_id}/zoom`` — 2× upscaled, labeled detail crop (cached per rect)
-* ``POST /images/{image_id}/ratings`` — the current user's rating (upsert)
-* ``GET /images/{image_id}/export`` — labeled JPEG with XMP provenance (+ C2PA when configured)
-* ``POST /photos/{photo_id}/recolor`` (``ai.generate`` or ``scene.write``) — instant recolor, synchronous
+* ``GET /previews/{generation_id}``: request, status, timing and images
+* ``GET /photos/{photo_id}/previews?scene_id=&kind=``: the organization's images of a photo (paginated)
+* ``GET|DELETE /images/{image_id}``: one image (labeled URLs only) / soft delete (409 while an option uses it)
+* ``POST /images/{image_id}/zoom``: 2× upscaled, labeled detail crop (cached per rect)
+* ``POST /images/{image_id}/ratings``: the current user's rating (upsert)
+* ``GET /images/{image_id}/export``: labeled JPEG with XMP provenance (+ C2PA when configured)
+* ``POST /photos/{photo_id}/recolor`` (``ai.generate`` or ``scene.write``): instant recolor, synchronous
 """
 
 from __future__ import annotations

@@ -101,11 +101,14 @@
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "network": "Cannot reach the server. Check your internet connection and try again.",
+    "offline": "You are offline. Check your internet connection and try again.",
     "timeout": "The server took too long to respond. Please try again.",
     "aborted": "The request was cancelled.",
+    "badRequest": "The request is invalid.",
     "unauthorized": "Please log in to continue.",
     "forbidden": "You do not have permission to do this.",
     "notFound": "We could not find what you were looking for.",
+    "gone": "This is no longer available.",
     "conflict": "This was changed by someone else. Reload to see the latest version.",
     "validation": "Some fields need your attention.",
     "rateLimited": "Too many requests. Please wait a moment and try again.",
@@ -206,7 +209,7 @@
   "media": {
     "badge": {
       "ai": "AI preview",
-      "inspiration": "Inspiration — not from catalog",
+      "inspiration": "Inspiration, not from catalog",
       "ar": "AR preview"
     },
     "before": "Before",

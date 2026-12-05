@@ -1,8 +1,9 @@
-"""Metadata endpoints: ``GET /meta/enums`` (public) and ``GET /ai/status`` (signed-in users).
+"""Metadata endpoints: ``GET /meta/enums`` (public) and ``GET /ai/status`` (organization managers).
 
 ``/ai/status`` reports the AI provider registry (``app.ai.registry.providers_status()``) and the model
 license register (``app.ai.licenses.MODEL_LICENSES``). Both are imported lazily; if the AI package is not
-available the lists are empty (the endpoint never fails because of an AI module).
+available the lists are empty (the endpoint never fails because of an AI module). It needs ``org.manage``:
+provider rows carry reason codes only (``app.ai.registry.REASON_*``), the operator detail is in the log.
 """
 
 from __future__ import annotations
@@ -14,9 +15,8 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 
 from app.core.config import get_settings
-from app.core.deps import get_current_user, get_locale
+from app.core.deps import OrgContext, get_locale, require
 from app.core.enums import ALL_ENUMS, ENUM_LABELS
-from app.db.models.core import User
 from app.schemas.common import AIStatusOut, EnumsOut, EnumValueOut, I18nText, LicenseOut
 
 log = logging.getLogger(__name__)
@@ -90,7 +90,7 @@ def _providers() -> list[dict[str, Any]]:
 
 
 @router.get("/ai/status", response_model=AIStatusOut)
-def get_ai_status(_user: Annotated[User, Depends(get_current_user)]) -> AIStatusOut:
+def get_ai_status(_ctx: Annotated[OrgContext, Depends(require("org.manage"))]) -> AIStatusOut:
     """AI providers (availability, chosen provider per kind), Gemini/GPU configuration and license register."""
     settings = get_settings()
     return AIStatusOut(

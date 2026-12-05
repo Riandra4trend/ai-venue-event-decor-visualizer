@@ -31,7 +31,7 @@ const candidates = [
 ].filter(Boolean);
 const browser = candidates.find((p) => existsSync(p));
 if (!browser) {
-  console.error('check:webgl: no Chrome/Edge found — set CHROME_PATH.');
+  console.error('check:webgl: no Chrome/Edge found. Set CHROME_PATH.');
   process.exit(2);
 }
 
@@ -84,7 +84,7 @@ try {
   }
   if (result) {
     console.log(JSON.stringify(result, null, 2));
-    console.log(result.ok ? 'check:webgl: PASS — WebGL2 output matches the CPU reference.' : 'check:webgl: FAIL');
+    console.log(result.ok ? 'check:webgl: PASS, WebGL2 output matches the CPU reference.' : 'check:webgl: FAIL');
     exitCode = result.ok ? 0 : 1;
   }
 } finally {

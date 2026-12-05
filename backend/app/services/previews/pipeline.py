@@ -191,7 +191,8 @@ class EditRunner:
                 return checked
             except Exception as exc:  # noqa: BLE001 - try the next editor
                 errors.append(f"{provider.name}: {type(exc).__name__}")
-                log.warning("edit provider %s failed (%s); trying the next one", provider.name, exc)
+                log.warning("edit provider %s failed (%s); trying the next one", provider.name, type(exc).__name__,
+                            exc_info=log.isEnabledFor(logging.DEBUG))
         raise ProviderUnavailable("previews.edit_unavailable", details={"errors": errors})
 
 

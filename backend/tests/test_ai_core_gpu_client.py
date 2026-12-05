@@ -1,4 +1,4 @@
-"""app.ai.gpu_client — HTTP client for the optional GPU inference server (ARCHITECTURE §2.10).
+"""app.ai.gpu_client: HTTP client for the optional GPU inference server (ARCHITECTURE §2.10).
 
 Every test uses ``httpx.MockTransport``: no network access.
 """

@@ -30,6 +30,7 @@ from app.db.models.event import PlacedItem, Scene
 from app.db.models.share import ShareLink
 from app.schemas.common import normalize_hex
 from app.storage import get_storage
+from app.storage.failures import log_storage_failure
 
 log = logging.getLogger(__name__)
 
@@ -129,7 +130,8 @@ def file_size(key: str | None) -> int | None:
             return None
         value = size_fn(key)
         return int(value) if value is not None and int(value) >= 0 else None
-    except Exception:
+    except Exception as exc:
+        log_storage_failure("size", exc)
         return None
 
 

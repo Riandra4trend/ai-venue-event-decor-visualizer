@@ -2,9 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Building2, Mail, UserRound } from 'lucide-react';
-import { getErrorMessage, isApiError } from '@/api/errors';
+import { getErrorMessage, isApiError, serverErrorReference } from '@/api/errors';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { ErrorReference } from '@/components/ui/ErrorReference';
 import { Field, FieldGroup } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -46,6 +47,7 @@ export default function RegisterPage() {
   });
   const [errors, setErrors] = useState<FieldErrors<keyof RegisterValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [formReference, setFormReference] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (status === 'authenticated' && !submitting) return <Navigate to={next} replace />;
@@ -67,6 +69,7 @@ export default function RegisterPage() {
     const errs = validateRegister(values, t);
     setErrors(errs);
     setFormError(null);
+    setFormReference(null);
     if (Object.values(errs).some(Boolean)) {
       focusFirstError(errs);
       return;
@@ -85,6 +88,7 @@ export default function RegisterPage() {
       navigate(next, { replace: true });
     } catch (err) {
       setSubmitting(false);
+      setFormReference(serverErrorReference(err));
       if (!isApiError(err)) {
         setFormError(getErrorMessage(err));
         return;
@@ -128,7 +132,12 @@ export default function RegisterPage() {
       }
     >
       <form className="flex flex-col gap-6" onSubmit={submit} noValidate aria-busy={submitting || undefined}>
-        {formError && <Alert tone="danger">{formError}</Alert>}
+        {formError && (
+          <Alert tone="danger">
+            {formError}
+            {formReference && <ErrorReference reference={formReference} />}
+          </Alert>
+        )}
         <FieldGroup legend={t('register.sectionAccount')}>
           <Field id="register-fullName" label={t('fields.fullName')} error={errors.fullName} required>
             <Input

@@ -11,6 +11,8 @@ import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'r
 import { CircleAlert, House, RefreshCw } from 'lucide-react';
 import { isApiError } from '@/api/errors';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { LOG_EVENT, logger } from '@/lib/logger';
+import { redactPath } from '@/lib/redact';
 import { readString, STORAGE_KEYS, writeString } from '@/lib/storage';
 import { Forbidden } from './pages/Forbidden';
 import { homePathFor } from './paths';
@@ -35,7 +37,7 @@ export function RouteErrorBoundary() {
 
   useEffect(() => {
     if (!chunk) {
-      console.error('[route error]', error);
+      logger.error(LOG_EVENT.ROUTE_RENDER_FAILED, { err: error, path: redactPath(location.pathname) });
       return;
     }
     // Reload once to fetch the new build; avoid reload loops if the asset is really gone.
@@ -43,6 +45,8 @@ export function RouteErrorBoundary() {
     if (!last || Date.now() - last > RELOAD_GUARD_MS) {
       writeString(STORAGE_KEYS.chunkReload, String(Date.now()), 'session');
       window.location.reload();
+    } else {
+      logger.warn(LOG_EVENT.ROUTE_CHUNK_LOAD_FAILED, { err: error, path: redactPath(location.pathname) });
     }
   }, [chunk, error]);
 

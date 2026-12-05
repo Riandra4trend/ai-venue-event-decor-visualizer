@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     from app.main import create_app
 
     settings = get_settings()
-    setup_logging(settings.LOG_LEVEL)
+    setup_logging(settings.LOG_LEVEL, settings.LOG_FORMAT, env=settings.ENV)
     app = create_app()  # imports routers/services → registers start-up hooks
     errors = getattr(app.state, "router_import_errors", {}) or {}
     for module, error in sorted(errors.items()):

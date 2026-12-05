@@ -2,7 +2,7 @@
 
 Text rules (PRD: prices, quantities and availability are computed by code, never by an LLM):
 
-* the prompt only carries words — vendor name, event type, venue, theme, palette colour names, flowers,
+* the prompt only carries words: vendor name, event type, venue, theme, palette colour names, flowers,
   materials, decor elements and catalog item names; **no prices, quantities, dates or client names**;
 * the answer is validated: every sentence with money-like content (``Rp``, ``IDR``, rupiah, thousand-
   separated digit groups, "juta", percentages …) or a counted quantity ("300 tamu", "12 meja") is dropped;
@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 from app.ai.gemini.client import LLMUnavailable, get_gemini
 from app.core.config import get_settings
 from app.core.enums import ENUM_LABELS, enum_label
+from app.core.format import NOT_SET
 from app.core.i18n import t
 from app.core.ids import new_id
 from app.core.timeutil import to_iso, today_in, utcnow
@@ -68,6 +69,7 @@ from app.services.quotes.pdf import (
     prepare_image,
 )
 from app.storage import get_storage, join_key
+from app.storage.failures import log_storage_failure
 
 log = logging.getLogger(__name__)
 
@@ -331,7 +333,8 @@ def _storage_bytes(key: str | None) -> bytes | None:
         return None
     try:
         return get_storage().get(key)
-    except Exception:  # noqa: BLE001 - missing files only drop the image
+    except Exception as exc:  # noqa: BLE001 - missing files only drop the image
+        log_storage_failure("read", exc)
         return None
 
 
@@ -408,7 +411,7 @@ def _bom_groups(db: Session, bom: BillOfMaterials, locale: str) -> list[BomGroup
 def _totals(quote: Quote, package: Package | None, locale: str) -> list[tuple[str, str, bool]]:
     rows: list[tuple[str, str, bool]] = [(t("pdf.proposal.subtotal", locale), format_idr(quote.subtotal), False)]
     if quote.package_discount:
-        rows.append((t("pdf.proposal.package_discount", locale, name=package.name if package else "-"),
+        rows.append((t("pdf.proposal.package_discount", locale, name=package.name if package else NOT_SET),
                      format_idr(-quote.package_discount), False))
     for d in quote.discounts or []:
         if isinstance(d, dict) and int(d.get("amount") or 0):

@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npm run dev:worker` (wrangler dev). Values here override wrangler.jsonc vars locally.
+API_ORIGIN=http://localhost:8100
+APP_ENV=development
+LOG_LEVEL=debug

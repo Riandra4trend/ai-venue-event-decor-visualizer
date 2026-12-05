@@ -1,4 +1,4 @@
-"""Messages of package B9 — AR packages, live sync, placement assist, offline manifests, captures and pilot
+"""Messages of package B9: AR packages, live sync, placement assist, offline manifests, captures and pilot
 metrics. Every error code raised by ``app/services/ar`` and ``app/api/routers/ar.py`` (and every generated
 text) is registered here in English and Indonesian with identical ``{placeholders}``.
 """

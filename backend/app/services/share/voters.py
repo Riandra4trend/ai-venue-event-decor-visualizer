@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import ShareContext
 from app.core.errors import Conflict
+from app.core.format import NOT_SET
 from app.core.ids import new_token
 from app.core.security import hash_token
 from app.core.timeutil import utcnow
@@ -24,7 +25,7 @@ from app.services.share.common import MAX_VOTERS_PER_LINK
 from app.services.share.view import ShareView, build_share_view, voter_favorite_ids, voter_out, voter_votes
 
 #: Display name of voters after a client erasure (UU PDP).
-ANONYMIZED_VOTER_NAME = "—"
+ANONYMIZED_VOTER_NAME = NOT_SET
 
 
 def register_voter(db: Session, share: ShareContext, *, name: str, role: str) -> tuple[Voter, str]:

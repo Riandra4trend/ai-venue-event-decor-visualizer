@@ -976,7 +976,7 @@ def synth_venue(
 ) -> tuple[np.ndarray, dict[str, np.ndarray]] | tuple[np.ndarray, dict[str, np.ndarray], dict[str, Any]]:
     """Render a synthetic venue photo with pixel-accurate ground-truth masks.
 
-    :returns: ``(rgb, masks)`` — ``rgb`` HxWx3 uint8, ``masks`` ``{ZoneLabel: uint8 0/255}`` (mutually
+    :returns: ``(rgb, masks)``: ``rgb`` HxWx3 uint8, ``masks`` ``{ZoneLabel: uint8 0/255}`` (mutually
         exclusive, only labels that are visible). With ``return_camera=True`` a third element:
         ``{"camera": CameraModel, "camera_dict", "focal_px", "depth_m" (HxW float32, inf = sky),
         "layout", "gt": metric ground truth (aisle length/width, stage width/depth/height, backdrop,
@@ -1761,7 +1761,7 @@ def _bg_disc(img: np.ndarray, cx: float, cy: float, r: float, color: Any) -> Non
 
 
 def _bg_flower_ball(img: np.ndarray, cx: float, cy: float, r: float, colors: list[Any], salt: float) -> None:
-    """A ball of blossoms (pixel space) — background decoys in the item's own colors."""
+    """A ball of blossoms (pixel space): background decoys in the item's own colors."""
     H, W = img.shape[:2]
     a0, a1 = max(0, int(cx - r - 1)), min(W, int(cx + r + 2))
     b0, b1 = max(0, int(cy - r - 1)), min(H, int(cy + r + 2))
@@ -1923,7 +1923,7 @@ def synth_item(
     :param size: image side (square) or ``(width, height)``; ≥ 64.
     :param background: ``plain`` (studio sweep), ``gradient`` (wall + floor) or ``cluttered`` (shelves,
         boxes, greenery and flowers in the item's own colors, poles and frames crossing behind the item).
-    :returns: ``(rgb, alpha)`` — ``rgb`` HxWx3 uint8, ``alpha`` HxW uint8 0/255 (255 where the item
+    :returns: ``(rgb, alpha)``: ``rgb`` HxWx3 uint8, ``alpha`` HxW uint8 0/255 (255 where the item
         covers ≥ 50 % of the pixel, computed from 2×2 supersampled geometry; openings are 0). With
         ``return_info=True`` a third element: ``{kind, category, background, seed, size, bbox (normalized
         [x, y, w, h]), bbox_px, pixels_per_meter, floor_v, real_size {width_m, height_m, depth_m},

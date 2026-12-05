@@ -45,7 +45,7 @@ export function ColorInput({
   const normalized = normalizeHex(value);
   const [draft, setDraft] = useState(normalized ?? value ?? '');
   const [focused, setFocused] = useState(false);
-  /** The last edit was invalid and has been reverted on blur — tell the user why. */
+  /** The last edit was invalid and has been reverted on blur, so tell the user why. */
   const [rejected, setRejected] = useState(false);
 
   useEffect(() => {

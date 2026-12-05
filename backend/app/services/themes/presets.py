@@ -88,9 +88,9 @@ _PRESET_LIST: list[PresetDef] = [
         key="white_gold_classic",
         name=_n("White & Gold Classic", "Klasik Putih & Emas"),
         description=_n(
-            "Timeless white florals, champagne linens and gold chiavari chairs under crystal chandeliers — "
+            "Timeless white florals, champagne linens and gold chiavari chairs under crystal chandeliers: "
             "an elegant ballroom classic.",
-            "Rangkaian bunga putih yang abadi, taplak champagne, dan kursi tiffany emas di bawah lampu kristal — "
+            "Rangkaian bunga putih yang abadi, taplak champagne, dan kursi tiffany emas di bawah lampu kristal: "
             "klasik ballroom yang elegan.",
         ),
         palette=[
@@ -148,8 +148,9 @@ _PRESET_LIST: list[PresetDef] = [
         key="red_romance",
         name=_n("Red Romance", "Romansa Merah"),
         description=_n(
-            "Deep red roses, burgundy velvet and candlelight — a passionate evening reception with gold accents.",
-            "Mawar merah pekat, beludru burgundi, dan cahaya lilin — resepsi malam yang romantis dengan aksen emas.",
+            "Deep red roses, burgundy velvet and candlelight for a passionate evening reception with gold accents.",
+            "Mawar merah pekat, beludru burgundi, dan cahaya lilin untuk resepsi malam yang romantis "
+            "dengan aksen emas.",
         ),
         palette=[
             _c("#B3001B", "primary", "Rose red", "Merah mawar"),
@@ -202,8 +203,8 @@ _PRESET_LIST: list[PresetDef] = [
         key="rustic_greenery",
         name=_n("Rustic Greenery", "Rustik Hijau Dedaunan"),
         description=_n(
-            "Lush eucalyptus and greenery, raw wood, burlap and fairy lights — relaxed, natural and warm.",
-            "Dedaunan eukaliptus yang rimbun, kayu alami, kain goni, dan lampu tumblr — santai, alami, dan hangat.",
+            "Lush eucalyptus and greenery, raw wood, burlap and fairy lights. Relaxed, natural and warm.",
+            "Dedaunan eukaliptus yang rimbun, kayu alami, kain goni, dan lampu tumblr. Santai, alami, dan hangat.",
         ),
         palette=[
             _c("#5E7F4F", "primary", "Leaf green", "Hijau daun"),
@@ -260,8 +261,8 @@ _PRESET_LIST: list[PresetDef] = [
         key="modern_minimalist",
         name=_n("Modern Minimalist", "Modern Minimalis"),
         description=_n(
-            "Clean lines in white and charcoal, sculptural calla lilies and acrylic accents — less is more.",
-            "Garis bersih dalam putih dan hitam arang, calla lily yang sculptural, dan aksen akrilik — "
+            "Clean lines in white and charcoal, sculptural calla lilies and acrylic accents: less is more.",
+            "Garis bersih dalam putih dan hitam arang, calla lily yang sculptural, dan aksen akrilik: "
             "sederhana namun berkelas.",
         ),
         palette=[
@@ -313,8 +314,8 @@ _PRESET_LIST: list[PresetDef] = [
         key="boho",
         name=_n("Boho", "Boho"),
         description=_n(
-            "Pampas grass, dried florals, macramé and rattan in terracotta and sand tones — free-spirited and earthy.",
-            "Rumput pampas, bunga kering, makrame, dan rotan dalam nuansa terakota dan pasir — bebas dan membumi.",
+            "Pampas grass, dried florals, macramé and rattan in terracotta and sand tones. Free-spirited and earthy.",
+            "Rumput pampas, bunga kering, makrame, dan rotan dalam nuansa terakota dan pasir. Bebas dan membumi.",
         ),
         palette=[
             _c("#E2725B", "primary", "Terracotta", "Terakota"),
@@ -370,9 +371,9 @@ _PRESET_LIST: list[PresetDef] = [
         key="garden_party",
         name=_n("Garden Party", "Garden Party (Pesta Taman)"),
         description=_n(
-            "Soft pastel blooms, hydrangeas and peonies, white wicker and a floral swing — fresh and joyful "
+            "Soft pastel blooms, hydrangeas and peonies, white wicker and a floral swing, fresh and joyful "
             "in daylight.",
-            "Bunga pastel yang lembut, hortensia dan peony, perabot anyaman putih, dan ayunan bunga — segar dan "
+            "Bunga pastel yang lembut, hortensia dan peony, perabot anyaman putih, dan ayunan bunga, segar dan "
             "ceria di siang hari.",
         ),
         palette=[
@@ -510,9 +511,9 @@ _PRESET_LIST: list[PresetDef] = [
         name=_n("Sundanese Traditional (Adat Sunda)", "Adat Sunda"),
         description=_n(
             "Sundanese (West Java) wedding decor: a white-and-gold pelaminan crowned with a siger motif, bamboo "
-            "and rattan craft, melati and soft pastel blooms — graceful and light.",
+            "and rattan craft, melati and soft pastel blooms. Graceful and light.",
             "Dekorasi pengantin Sunda (Jawa Barat): pelaminan putih-emas bermahkota motif siger, kerajinan bambu "
-            "dan rotan, melati serta bunga pastel yang lembut — anggun dan ringan.",
+            "dan rotan, melati serta bunga pastel yang lembut. Anggun dan ringan.",
         ),
         palette=[
             _c("#FFFFFF", "primary", "White", "Putih"),
@@ -639,9 +640,9 @@ _PRESET_LIST: list[PresetDef] = [
         key="adat_batak",
         name=_n("Batak Traditional (Adat Batak)", "Adat Batak"),
         description=_n(
-            "Batak Toba wedding decor in the three Batak colors — red, black and white: ulos ragi hotang drapes, "
+            "Batak Toba wedding decor in the three Batak colors (red, black and white): ulos ragi hotang drapes, "
             "gorga-carved and painted panels with singa-singa motifs and a rumah bolon roof gate.",
-            "Dekorasi pernikahan Batak Toba dalam tiga warna Batak — merah, hitam, dan putih: kain ulos ragi "
+            "Dekorasi pernikahan Batak Toba dalam tiga warna Batak (merah, hitam, dan putih): kain ulos ragi "
             "hotang, panel berukir dan berlukis gorga dengan motif singa-singa, serta gerbang beratap rumah bolon.",
         ),
         palette=[

@@ -1,5 +1,5 @@
 /**
- * Domain enums — mirror of `backend/app/core/enums.py` (ARCHITECTURE §2.4).
+ * Domain enums: mirror of `backend/app/core/enums.py` (ARCHITECTURE §2.4).
  *
  * Each enum is a readonly tuple (runtime list, stable order for selects) plus a union type.
  * Localized labels live in `src/i18n/locales/{en,id}/enums.json` under `<EnumName>.<value>`;

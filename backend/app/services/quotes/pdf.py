@@ -2,7 +2,7 @@
 
 The documents are built from plain dataclasses (:class:`ProposalDoc`, :class:`SetupDoc`) that hold already
 localized strings and already loaded images, so this module never touches the database or storage.
-Fonts: the Bitstream Vera TTFs bundled with reportlab (Unicode text such as "m²", "—", "é"); ASCII text
+Fonts: the Bitstream Vera TTFs bundled with reportlab (Unicode text such as "m²", "·", "é"); ASCII text
 stays readable in the content streams. Every page carries "Page X of Y" / "Halaman X dari Y".
 """
 
@@ -424,7 +424,7 @@ def build_proposal_pdf(doc: ProposalDoc) -> bytes:
     story.append(Spacer(1, 4 * mm))
     story.append(_p(doc.disclaimer, st.note))
 
-    title = f"{t('pdf.proposal.title', loc)} — {doc.event_name}"
+    title = f"{t('pdf.proposal.title', loc)}: {doc.event_name}"
     footer = f"{doc.vendor_name} · {doc.quote_number}"
     return _build(story, locale=loc, title=title, author=doc.vendor_name, footer_left=footer, accent=st.accent)
 
@@ -522,7 +522,7 @@ def build_setup_pdf(doc: SetupDoc) -> bytes:
             ))
         if not area.items and not area.materials:
             story.append(_p(t("pdf.setup.no_items", loc), st.note))
-    title = f"{t('pdf.setup.title', loc)} — {doc.event_name}"
+    title = f"{t('pdf.setup.title', loc)}: {doc.event_name}"
     return _build(story, locale=loc, title=title, author=doc.vendor_name, footer_left=f"{doc.vendor_name} · {title}",
                   accent=st.accent)
 

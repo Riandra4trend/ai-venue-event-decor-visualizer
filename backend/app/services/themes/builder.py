@@ -678,7 +678,7 @@ def build_rules_structured(parsed: ParsedText, *, base: Any | None, locale: str,
                 parts.append(label)
     title = base_name or (localized(STYLE_TAGS.get(brief["style_tags"][0]), locale) if brief["style_tags"] else "")
     if parts:
-        title = f"{title} — {' '.join(parts)}" if title else " ".join(parts)
+        title = f"{title}: {' '.join(parts)}" if title else " ".join(parts)
     brief["title"] = title[:200]
     brief["source"] = "rules"
     brief["warnings"] = list(dict.fromkeys(warnings))
